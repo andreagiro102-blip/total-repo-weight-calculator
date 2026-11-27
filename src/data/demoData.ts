@@ -261,10 +261,10 @@ export const DEMO_REPOS: RepoItem[] = [
   },
   {
     id: 14,
-    name: 'repo-weight',
-    full_name: 'octo-builder/repo-weight',
+    name: 'total-repo-weight-calculator',
+    full_name: 'octo-builder/total-repo-weight-calculator',
     html_url: 'https://github.com/octocat',
-    description: 'Open-source GitHub repository storage analyzer dashboard.',
+    description: 'Open-source GitHub & GitLab repository storage weight calculator dashboard.',
     private: false,
     fork: false,
     archived: false,

@@ -290,8 +290,8 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                   <a
                     href={
                       isGitLab
-                        ? `${normalizedGitLabHost}/-/user_settings/personal_access_tokens?name=RepoWeight&scopes=read_api`
-                        : 'https://github.com/settings/tokens/new?description=RepoWeight%20Dashboard&scopes=repo'
+                        ? `${normalizedGitLabHost}/-/user_settings/personal_access_tokens?name=TotalRepoWeightCalculator&scopes=read_api`
+                        : 'https://github.com/settings/tokens/new?description=Total%20Repo%20Weight%20Calculator&scopes=repo'
                     }
                     target="_blank"
                     rel="noreferrer"

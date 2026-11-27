@@ -98,7 +98,7 @@ export function exportReposToCSV(repos: RepoItem[], username: string): void {
 
   downloadBlob(
     new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }),
-    `repoweight-${username}.csv`
+    `total-repo-weight-${username}.csv`
   );
 }
 
@@ -124,7 +124,7 @@ export function exportReposToJSON(repos: RepoItem[], username: string): void {
 
   downloadBlob(
     new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
-    `repoweight-${username}.json`
+    `total-repo-weight-${username}.json`
   );
 }
 

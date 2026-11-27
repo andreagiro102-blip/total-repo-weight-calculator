@@ -29,7 +29,7 @@ import { SummaryCards } from './components/SummaryCards';
 import { StorageCharts } from './components/StorageCharts';
 import { RepoTable } from './components/RepoTable';
 
-const SESSION_TOKEN_KEY = 'repoweight_token';
+const SESSION_TOKEN_KEY = 'total_repo_weight_token';
 
 const DEFAULT_FILTERS: FilterState = {
   search: '',
@@ -239,7 +239,7 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base tracking-tight text-white">
-                  RepoWeight
+                  Total Repo Weight Calculator
                 </span>
                 <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono uppercase rounded bg-zinc-800 text-zinc-400 border border-zinc-700/60">
                   Open Source
@@ -532,7 +532,7 @@ export default function App() {
       <footer className="border-t border-zinc-900 py-5 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
           <p>
-            RepoWeight · 100% client-side open-source GitHub &amp; GitLab storage analyzer (MIT License)
+            Total Repo Weight Calculator · 100% client-side open-source GitHub &amp; GitLab storage analyzer (MIT License)
           </p>
           <p>
             GitHub sizes reflect Git objects in KB; GitLab authenticated sizes include Git + LFS + Packages.
