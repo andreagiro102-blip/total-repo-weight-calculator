@@ -3,7 +3,6 @@ import {
   Globe,
   KeyRound,
   Lock,
-  Sparkles,
   ShieldCheck,
   ExternalLink,
   Search,
@@ -12,6 +11,8 @@ import {
   Loader2,
   AlertCircle,
   Server,
+  ArrowUpRight,
+  ArrowRight,
 } from 'lucide-react';
 import { Provider } from '../types';
 
@@ -88,82 +89,148 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
-      <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-sm">
-        {/* Provider Selector Bar */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/80 bg-zinc-950/90">
-          <span className="text-xs font-medium text-zinc-400">Git Provider</span>
-          <div className="inline-flex items-center p-1 rounded-xl bg-zinc-900 border border-zinc-800 gap-1">
+    <div className="w-full">
+      <div className="surface-card rounded-[6px] overflow-hidden">
+        {/* Top Instrument Bar: Provider Selection */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            borderBottom: '1px solid var(--border)',
+          }}
+        >
+          <span
+            className="font-mono text-[11px] uppercase tracking-[0.08em]"
+            style={{ color: 'var(--ink-secondary)' }}
+          >
+            Source Provider
+          </span>
+
+          <div
+            className="inline-flex items-center p-0.5 rounded-[5px]"
+            style={{
+              backgroundColor: 'var(--bg-canvas)',
+              border: '1px solid var(--border)',
+            }}
+          >
             <button
               type="button"
               onClick={() => setProvider('github')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] text-xs font-medium transition-colors cursor-pointer"
+              style={
                 !isGitLab
-                  ? 'bg-zinc-800 text-white shadow-sm ring-1 ring-emerald-500/40'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--bg-surface)',
+                      color: 'var(--ink)',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                    }
+                  : { color: 'var(--ink-muted)' }
+              }
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{
+                  backgroundColor: !isGitLab ? 'var(--accent)' : 'var(--border-strong)',
+                }}
+              />
               <span>GitHub</span>
             </button>
+
             <button
               type="button"
               onClick={() => setProvider('gitlab')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] text-xs font-medium transition-colors cursor-pointer"
+              style={
                 isGitLab
-                  ? 'bg-zinc-800 text-white shadow-sm ring-1 ring-orange-500/40'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--bg-surface)',
+                      color: 'var(--ink)',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                    }
+                  : { color: 'var(--ink-muted)' }
+              }
             >
-              <span className="w-2 h-2 rounded-full bg-orange-500" />
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{
+                  backgroundColor: isGitLab ? 'var(--gitlab)' : 'var(--border-strong)',
+                }}
+              />
               <span>GitLab</span>
-              <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-orange-500/15 text-orange-300">
-                +Self-Hosted
+              <span
+                className="font-mono text-[10px] px-1 py-0.2 rounded-[3px]"
+                style={{
+                  backgroundColor: 'var(--gitlab-soft)',
+                  color: 'var(--gitlab)',
+                }}
+              >
+                Self-Hosted
               </span>
             </button>
           </div>
         </div>
 
-        {/* Mode Switcher Tabs */}
-        <div className="grid grid-cols-2 border-b border-zinc-800 bg-zinc-950/60 p-1.5 gap-1.5">
+        {/* Mode Switcher Tabs with Architectural Underline */}
+        <div
+          className="grid grid-cols-2"
+          style={{ borderBottom: '1px solid var(--border)' }}
+        >
           <button
             type="button"
             onClick={() => setTab('public')}
-            className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-              tab === 'public'
-                ? 'bg-zinc-800 text-white shadow-sm ring-1 ring-zinc-700'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
-            }`}
+            className="relative flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            style={{
+              color: tab === 'public' ? 'var(--ink)' : 'var(--ink-muted)',
+              backgroundColor: tab === 'public' ? 'var(--bg-surface)' : 'transparent',
+              borderRight: '1px solid var(--border)',
+            }}
           >
-            <Globe className={`w-4 h-4 ${isGitLab ? 'text-orange-400' : 'text-emerald-400'}`} />
-            <span>No Auth (Public Only)</span>
+            <Globe className="w-3.5 h-3.5" />
+            <span>Public Lookup</span>
+            {tab === 'public' && (
+              <span
+                className="absolute bottom-0 left-0 right-0 h-[2px]"
+                style={{ backgroundColor: isGitLab ? 'var(--gitlab)' : 'var(--accent)' }}
+              />
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => setTab('auth')}
-            className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-              tab === 'auth'
-                ? 'bg-zinc-800 text-white shadow-sm ring-1 ring-zinc-700'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60'
-            }`}
+            className="relative flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            style={{
+              color: tab === 'auth' ? 'var(--ink)' : 'var(--ink-muted)',
+              backgroundColor: tab === 'auth' ? 'var(--bg-surface)' : 'transparent',
+            }}
           >
-            <Lock className="w-4 h-4 text-indigo-400" />
-            <span>Authenticate (Private + Public)</span>
+            <Lock className="w-3.5 h-3.5" />
+            <span>Private Token (PAT)</span>
+            {tab === 'auth' && (
+              <span
+                className="absolute bottom-0 left-0 right-0 h-[2px]"
+                style={{ backgroundColor: 'var(--private)' }}
+              />
+            )}
           </button>
         </div>
 
-        <div className="p-6">
+        {/* Form Body */}
+        <div className="p-5 sm:p-6">
           {isGitLab && (
             <div className="mb-4">
               <label
                 htmlFor="gl-instance"
-                className="block text-xs font-medium text-zinc-400 mb-1.5"
+                className="block font-mono text-[11px] uppercase tracking-[0.06em] mb-1.5"
+                style={{ color: 'var(--ink-secondary)' }}
               >
-                GitLab Instance URL (supports gitlab.com or self-hosted)
+                GitLab Instance URL
               </label>
               <div className="relative">
-                <Server className="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Server
+                  className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
+                  style={{ color: 'var(--ink-muted)' }}
+                />
                 <input
                   id="gl-instance"
                   type="url"
@@ -171,7 +238,12 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                   onChange={(e) => setInstanceUrl(e.target.value)}
                   placeholder="https://gitlab.com"
                   disabled={loading}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3.5 py-2 text-xs font-mono text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 transition-all"
+                  className="w-full rounded-[5px] pl-9 pr-3.5 py-2 text-xs font-mono focus:outline-none transition-colors"
+                  style={{
+                    backgroundColor: 'var(--bg-canvas)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--ink)',
+                  }}
                 />
               </div>
             </div>
@@ -180,17 +252,28 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
           {tab === 'public' ? (
             <form onSubmit={handlePublicSubmit} className="space-y-4">
               <div>
-                <label
-                  htmlFor="provider-username"
-                  className="block text-sm font-medium text-zinc-300 mb-1.5"
-                >
-                  {isGitLab
-                    ? 'GitLab Username or Group'
-                    : 'GitHub Username or Organization'}
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="provider-username"
+                    className="font-mono text-[11px] uppercase tracking-[0.06em]"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
+                    {isGitLab ? 'Username or Group' : 'Username or Organization'}
+                  </label>
+                  <span
+                    className="font-mono text-[11px]"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    {isGitLab ? 'REST v4 · public' : '60 req/hr · no login'}
+                  </span>
+                </div>
+
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search
+                      className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+                      style={{ color: 'var(--ink-muted)' }}
+                    />
                     <input
                       id="provider-username"
                       type="text"
@@ -198,81 +281,97 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder={
                         isGitLab
-                          ? 'e.g. gitlab-org, fdroid, your-username'
-                          : 'e.g. torvalds, vercel, your-username'
+                          ? 'gitlab-org, fdroid, your-handle'
+                          : 'torvalds, vercel, your-handle'
                       }
                       disabled={loading}
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
+                      className="w-full rounded-[5px] pl-10 pr-4 py-2.5 text-sm font-mono focus:outline-none transition-colors"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--ink)',
+                      }}
                     />
                   </div>
+
                   <button
                     type="submit"
                     disabled={loading || !username.trim()}
-                    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-sm transition-colors cursor-pointer shrink-0 ${
-                      isGitLab
-                        ? 'bg-orange-500 hover:bg-orange-400 text-zinc-950'
-                        : 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
-                    }`}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[5px] disabled:opacity-45 disabled:cursor-not-allowed font-medium text-sm transition-colors cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: isGitLab ? 'var(--gitlab)' : 'var(--ink)',
+                      color: isGitLab ? '#FAF8F5' : 'var(--bg-surface)',
+                    }}
                   >
                     {loading ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Analyzing...</span>
+                        <span>Measuring...</span>
                       </>
                     ) : (
-                      <span>Calculate Weight</span>
+                      <>
+                        <span>Calculate Weight</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
                     )}
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-400">
-                  <span>Try:</span>
-                  {examples.map((example) => (
-                    <button
-                      key={example}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => {
-                        setUsername(example);
-                        onFetchPublic({
-                          provider,
-                          username: example,
-                          instanceUrl: isGitLab ? normalizedGitLabHost : undefined,
-                        });
-                      }}
-                      className="px-2 py-0.5 rounded-md bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 font-mono transition-colors cursor-pointer"
-                    >
-                      @{example}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-xs text-zinc-500">
-                  {isGitLab
-                    ? 'GitLab REST v4 · Auth recommended for storage stats'
-                    : 'Public API · 60 requests/hr'}
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
+                <span className="font-mono text-[11px] mr-1" style={{ color: 'var(--ink-muted)' }}>
+                  TRY:
                 </span>
+                {examples.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => {
+                      setUsername(example);
+                      onFetchPublic({
+                        provider,
+                        username: example,
+                        instanceUrl: isGitLab ? normalizedGitLabHost : undefined,
+                      });
+                    }}
+                    className="px-2 py-0.5 rounded-[4px] font-mono text-[11px] transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--ink-secondary)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    @{example}
+                  </button>
+                ))}
               </div>
             </form>
           ) : (
             <form onSubmit={handleAuthSubmit} className="space-y-4">
-              {/* Privacy banner */}
-              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200">
-                <ShieldCheck className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-medium text-indigo-100">
-                    100% Client-Side & Privacy-First
-                  </p>
-                  <p className="text-indigo-200/80 leading-relaxed">
-                    Your Personal Access Token stays in your browser and talks directly to{' '}
-                    <code className="font-mono text-indigo-100">
+              {/* Client-side guarantee note */}
+              <div
+                className="flex items-start gap-2.5 p-3.5 rounded-[5px] text-xs"
+                style={{
+                  backgroundColor: 'var(--private-soft)',
+                  border: '1px solid color-mix(in srgb, var(--private) 25%, transparent)',
+                }}
+              >
+                <ShieldCheck
+                  className="w-4 h-4 shrink-0 mt-0.5"
+                  style={{ color: 'var(--private)' }}
+                />
+                <div className="space-y-0.5">
+                  <p className="font-semibold">Direct browser-to-API connection</p>
+                  <p className="leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+                    Your Personal Access Token stays in browser memory and calls{' '}
+                    <code className="font-mono">
                       {isGitLab ? `${normalizedGitLabHost}/api/v4` : 'api.github.com'}
-                    </code>
-                    . No backend server ever sees it.{' '}
+                    </code>{' '}
+                    directly.{' '}
                     {isGitLab
-                      ? 'Unlocks private projects plus full Git + LFS + Packages storage stats.'
-                      : 'Unlocks private repos & raises the limit to 5,000 req/hr.'}
+                      ? 'Unlocks private projects plus full Git + LFS + Packages stats.'
+                      : 'Includes private repos and raises the quota to 5,000 req/hr.'}
                   </p>
                 </div>
               </div>
@@ -281,11 +380,10 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="provider-token"
-                    className="text-sm font-medium text-zinc-300"
+                    className="font-mono text-[11px] uppercase tracking-[0.06em]"
+                    style={{ color: 'var(--ink-secondary)' }}
                   >
-                    {isGitLab
-                      ? 'GitLab Personal Access Token (read_api)'
-                      : 'GitHub Personal Access Token'}
+                    {isGitLab ? 'GitLab Token (read_api)' : 'GitHub Personal Access Token'}
                   </label>
                   <a
                     href={
@@ -295,14 +393,19 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                     }
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] hover:underline"
+                    style={{ color: 'var(--private)' }}
                   >
                     <span>Generate read-only token</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
+
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <KeyRound
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+                    style={{ color: 'var(--ink-muted)' }}
+                  />
                   <input
                     id="provider-token"
                     type={showToken ? 'text' : 'password'}
@@ -310,12 +413,18 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                     onChange={(e) => setToken(e.target.value)}
                     placeholder={isGitLab ? 'glpat-...' : 'ghp_... or github_pat_...'}
                     disabled={loading}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-10 pr-10 py-2.5 text-sm font-mono text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                    className="w-full rounded-[5px] pl-10 pr-10 py-2.5 text-sm font-mono focus:outline-none transition-colors"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--ink)',
+                    }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowToken((s) => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                    style={{ color: 'var(--ink-muted)' }}
                     aria-label={showToken ? 'Hide token' : 'Show token'}
                   >
                     {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -326,51 +435,64 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
               <div>
                 <label
                   htmlFor="provider-target-user"
-                  className="block text-xs font-medium text-zinc-400 mb-1.5"
+                  className="block font-mono text-[11px] uppercase tracking-[0.06em] mb-1.5"
+                  style={{ color: 'var(--ink-secondary)' }}
                 >
-                  Target Username / {isGitLab ? 'Group' : 'Org'} (optional — leave blank for your own account + private repos)
+                  Target {isGitLab ? 'User / Group' : 'User / Org'} (optional)
                 </label>
                 <input
                   id="provider-target-user"
                   type="text"
                   value={targetUsername}
                   onChange={(e) => setTargetUsername(e.target.value)}
-                  placeholder="Leave empty for your authenticated account"
+                  placeholder="Leave blank to inspect your authenticated account"
                   disabled={loading}
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                  className="w-full rounded-[5px] px-3.5 py-2 text-xs font-mono focus:outline-none transition-colors"
+                  style={{
+                    backgroundColor: 'var(--bg-canvas)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--ink)',
+                  }}
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                  <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={includeOrgRepos}
                       onChange={(e) => setIncludeOrgRepos(e.target.checked)}
-                      className="rounded border-zinc-700 bg-zinc-950 text-indigo-500 focus:ring-indigo-500/40"
+                      className="trw-checkbox"
                     />
                     <span>
                       {isGitLab
                         ? 'Include group & member projects'
-                        : 'Include organization & collaborator repositories'}
+                        : 'Include organization & collaborator repos'}
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer select-none">
+                  <label
+                    className="flex items-center gap-2 text-xs cursor-pointer select-none"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
                     <input
                       type="checkbox"
                       checked={rememberSession}
                       onChange={(e) => setRememberSession(e.target.checked)}
-                      className="rounded border-zinc-700 bg-zinc-950 text-indigo-500 focus:ring-indigo-500/40"
+                      className="trw-checkbox"
                     />
-                    <span>Remember token in this tab session only (sessionStorage)</span>
+                    <span>Keep token in this tab only (sessionStorage)</span>
                   </label>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading || !token.trim()}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[5px] disabled:opacity-45 disabled:cursor-not-allowed font-medium text-sm transition-colors cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--private)',
+                    color: '#FAF8F5',
+                  }}
                 >
                   {loading ? (
                     <>
@@ -378,7 +500,10 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                       <span>Fetching...</span>
                     </>
                   ) : (
-                    <span>Analyze Account</span>
+                    <>
+                      <span>Analyze Account</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </>
                   )}
                 </button>
               </div>
@@ -387,32 +512,58 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
 
           {/* Progress or Error feedback */}
           {loading && progressText && (
-            <div className="mt-4 flex items-center gap-2.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3.5 py-2.5">
-              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            <div
+              className="mt-4 flex items-center gap-2.5 font-mono text-xs rounded-[5px] px-3.5 py-2.5"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                border: '1px solid var(--border)',
+                color: 'var(--ink)',
+              }}
+            >
+              <Loader2
+                className="w-3.5 h-3.5 animate-spin shrink-0"
+                style={{ color: 'var(--accent)' }}
+              />
               <span>{progressText}</span>
             </div>
           )}
 
           {error && (
-            <div className="mt-4 flex items-start gap-2.5 text-xs text-rose-200 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3.5 py-3">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div
+              className="mt-4 flex items-start gap-2.5 text-xs rounded-[5px] px-3.5 py-3"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
+                color: 'var(--accent)',
+              }}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Demo mode divider */}
-          <div className="mt-5 pt-4 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs text-zinc-500">
-              Just want to preview how the dashboard looks?
+          {/* Sample Dataset Strip */}
+          <div
+            className="mt-5 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ borderTop: '1px solid var(--border)' }}
+          >
+            <p className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+              Want to inspect the dashboard before connecting an account?
             </p>
             <button
               type="button"
               disabled={loading}
               onClick={onLoadDemo}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+              data-testid="load-demo-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] font-mono text-xs font-medium transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                color: 'var(--ink)',
+                border: '1px solid var(--border)',
+              }}
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>Load Demo Dataset</span>
+              <span>Load Sample Dataset</span>
+              <ArrowUpRight className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
             </button>
           </div>
         </div>

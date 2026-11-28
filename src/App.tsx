@@ -1,16 +1,14 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
-  Scale,
   Download,
   RefreshCw,
   LogOut,
   Search,
-  Lock,
-  Globe,
-  Sparkles,
   ExternalLink,
-  SlidersHorizontal,
   Info,
+  Sun,
+  Moon,
+  RotateCcw,
 } from 'lucide-react';
 import {
   AuthMode,
@@ -24,12 +22,14 @@ import { fetchGitHubRepos } from './services/github';
 import { fetchGitLabRepos } from './services/gitlab';
 import { DEMO_PROFILE, DEMO_RATE_LIMIT, DEMO_REPOS } from './data/demoData';
 import { exportReposToCSV, exportReposToJSON } from './utils/format';
+import { BrandMark } from './components/BrandMark';
 import { ConnectPanel } from './components/ConnectPanel';
 import { SummaryCards } from './components/SummaryCards';
 import { StorageCharts } from './components/StorageCharts';
 import { RepoTable } from './components/RepoTable';
 
 const SESSION_TOKEN_KEY = 'total_repo_weight_token';
+const THEME_STORAGE_KEY = 'trw_theme';
 
 const DEFAULT_FILTERS: FilterState = {
   search: '',
@@ -41,6 +41,15 @@ const DEFAULT_FILTERS: FilterState = {
 };
 
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    const params = new URLSearchParams(window.location.search);
+    const qTheme = params.get('theme');
+    if (qTheme === 'dark' || qTheme === 'light') return qTheme;
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'dark' ? 'dark' : 'light';
+  });
+
   const [savedToken, setSavedToken] = useState<string>(
     () => sessionStorage.getItem(SESSION_TOKEN_KEY) || ''
   );
@@ -56,6 +65,32 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [showConnect, setShowConnect] = useState(true);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('demo') === '1') {
+      handleLoadDemo();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
 
   const handleFetchPublic = async ({
     provider: selectedProvider,
@@ -206,6 +241,16 @@ export default function App() {
 
   const hasPrivateRepos = useMemo(() => repos.some((r) => r.private), [repos]);
 
+  const hasActiveFilters = useMemo(() => {
+    return (
+      filters.search.trim() !== '' ||
+      !filters.includeForks ||
+      !filters.includeArchived ||
+      filters.visibility !== 'all' ||
+      filters.language !== 'all'
+    );
+  }, [filters]);
+
   const filteredRepos = useMemo(() => {
     return repos.filter((r) => {
       if (!filters.includeForks && r.fork) return false;
@@ -228,79 +273,72 @@ export default function App() {
   const activeProvider = profile?.provider || provider;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <Scale className="w-5 h-5 text-zinc-950" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base tracking-tight text-white">
-                  Total Repo Weight Calculator
-                </span>
-                <span className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono uppercase rounded bg-zinc-800 text-zinc-400 border border-zinc-700/60">
-                  Open Source
-                </span>
-              </div>
-              <p className="text-[11px] text-zinc-500 hidden sm:block">
-                GitHub &amp; GitLab Repository Storage Dashboard
-              </p>
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--ink)' }}
+    >
+      {/* Architectural Top Bar */}
+      <header
+        className="sticky top-0 z-30 backdrop-blur-md"
+        style={{
+          backgroundColor: 'color-mix(in srgb, var(--bg-surface) 88%, transparent)',
+          borderBottom: '1px solid var(--border)',
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandMark className="w-7 h-7 shrink-0" />
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <span className="font-display font-bold text-[15px] tracking-[-0.02em] truncate">
+                Total Repo Weight
+              </span>
+              <span
+                className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-[0.08em] px-1.5 py-0.5 rounded-[3px]"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--ink-secondary)',
+                }}
+              >
+                MIT · Client-Side
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {profile && (
-              <span
-                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                  activeProvider === 'gitlab'
-                    ? 'bg-orange-500/10 text-orange-300 border-orange-500/25'
-                    : 'bg-zinc-800/80 text-zinc-300 border-zinc-700'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    activeProvider === 'gitlab' ? 'bg-orange-400' : 'bg-emerald-400'
-                  }`}
-                />
-                <span>{activeProvider === 'gitlab' ? 'GitLab' : 'GitHub'}</span>
-              </span>
-            )}
-
-            {authMode && (
               <div
-                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                  authMode === 'authenticated'
-                    ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/25'
-                    : authMode === 'demo'
-                    ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
-                    : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
-                }`}
+                className="hidden md:flex items-center gap-3 pr-2 mr-1 font-mono text-[11px]"
+                style={{
+                  color: 'var(--ink-secondary)',
+                  borderRight: '1px solid var(--border)',
+                }}
               >
-                {authMode === 'authenticated' && <Lock className="w-3 h-3" />}
-                {authMode === 'public' && <Globe className="w-3 h-3" />}
-                {authMode === 'demo' && <Sparkles className="w-3 h-3" />}
-                <span>
-                  {authMode === 'authenticated'
-                    ? 'Authenticated'
-                    : authMode === 'demo'
-                    ? 'Demo Mode'
-                    : 'Public Mode'}
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{
+                      backgroundColor:
+                        activeProvider === 'gitlab' ? 'var(--gitlab)' : 'var(--accent)',
+                    }}
+                  />
+                  <span>{activeProvider === 'gitlab' ? 'GITLAB' : 'GITHUB'}</span>
                 </span>
-              </div>
-            )}
 
-            {rateLimit && (
-              <div
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400"
-                title="API remaining requests"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>
-                  {rateLimit.remaining.toLocaleString()}/{rateLimit.limit.toLocaleString()} API
-                </span>
+                {authMode && (
+                  <span style={{ color: 'var(--ink-muted)' }}>
+                    {authMode === 'authenticated'
+                      ? 'AUTH_PAT'
+                      : authMode === 'demo'
+                      ? 'SAMPLE_DATA'
+                      : 'PUBLIC_API'}
+                  </span>
+                )}
+
+                {rateLimit && (
+                  <span title="Remaining API requests">
+                    {rateLimit.remaining.toLocaleString()}/{rateLimit.limit.toLocaleString()}
+                  </span>
+                )}
               </div>
             )}
 
@@ -309,233 +347,420 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowConnect((s) => !s)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[5px] text-xs font-medium transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-subtle)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--border)',
+                  }}
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  <span>{showConnect ? 'Hide Form' : 'Switch Account'}</span>
+                  <span className="hidden sm:inline">
+                    {showConnect ? 'Close' : 'Switch Account'}
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDisconnect}
                   title="Clear session and disconnect"
-                  className="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-500/15 hover:text-rose-300 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer"
+                  aria-label="Clear session and disconnect"
+                  className="p-1.5 rounded-[5px] transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--bg-subtle)',
+                    color: 'var(--ink-secondary)',
+                    border: '1px solid var(--border)',
+                  }}
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'light' ? 'Switch to dark obsidian theme' : 'Switch to light paper theme'}
+              aria-label="Toggle color theme"
+              data-testid="theme-toggle"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[5px] font-mono text-[11px] transition-colors cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bg-subtle)',
+                color: 'var(--ink-secondary)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Dark</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Paper</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
-        {/* Hero / Connect Section */}
-        {showConnect && (
-          <section className="space-y-6">
-            {!profile && (
-              <div className="text-center max-w-2xl mx-auto space-y-3 pt-4">
-                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                  How heavy are your Git repositories?
-                </h1>
-                <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-                  Calculate the total storage footprint of any{' '}
-                  <strong className="text-zinc-200">GitHub</strong> or{' '}
-                  <strong className="text-zinc-200">GitLab</strong> account in seconds. Use{' '}
-                  <strong className="text-zinc-200">Public Mode</strong> with zero login, or{' '}
-                  <strong className="text-zinc-200">Authenticate</strong> client-side to include
-                  private repositories.
-                </p>
-              </div>
-            )}
+      <main
+        className={`flex-1 w-full ${
+          !profile && showConnect ? 'bg-drafting-grid flex items-center' : ''
+        }`}
+      >
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+          {/* Hero / Connect Section */}
+          {showConnect && (
+            <section className="trw-enter">
+              {!profile ? (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start py-2 sm:py-6">
+                  {/* Editorial Spec Column */}
+                  <div className="lg:col-span-5 space-y-6 lg:pt-2">
+                    <div className="space-y-4">
+                      <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em]" style={{ color: 'var(--ink-secondary)' }}>
+                        <span
+                          className="w-2 h-2 rounded-[2px]"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        />
+                        <span>Storage Telemetry · GitHub &amp; GitLab</span>
+                      </div>
 
-            <ConnectPanel
-              loading={loading}
-              progressText={progressText}
-              error={error}
-              initialToken={savedToken}
-              initialProvider={provider}
-              onFetchPublic={handleFetchPublic}
-              onFetchAuthenticated={handleFetchAuthenticated}
-              onLoadDemo={handleLoadDemo}
-            />
-          </section>
-        )}
+                      <h1 className="font-display text-3xl sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.06]">
+                        Measure what your Git repositories actually weigh.
+                      </h1>
 
-        {/* Dashboard */}
-        {profile && (
-          <section className="space-y-6">
-            {gitlabStatsNotice && (
-              <div className="flex items-start gap-3 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/25 text-xs text-orange-200">
-                <Info className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold text-orange-100">
-                    GitLab hides exact storage statistics for unauthenticated requests
-                  </p>
-                  <p className="text-orange-200/80 mt-0.5 leading-relaxed">
-                    We listed all public projects for <strong>@{profile.login}</strong>, but
-                    GitLab&apos;s REST API requires a read-only Personal Access Token (
-                    <code className="font-mono">read_api</code>) to return{' '}
-                    <code className="font-mono">statistics.storage_size</code>. Click{' '}
-                    <strong>Switch Account → Authenticate</strong> to see full Git + LFS +
-                    Packages sizes.
-                  </p>
+                      <p
+                        className="text-sm sm:text-[15px] leading-relaxed max-w-md"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        Audit total disk footprint across any public profile, organization, or
+                        self-hosted GitLab group. Inspect storage distribution by repo or language,
+                        flag heavy forks, and export clean reports directly from your browser.
+                      </p>
+                    </div>
+
+                    {/* Architectural Technical Spec Ledger */}
+                    <div
+                      className="pt-4 space-y-0 font-mono text-xs"
+                      style={{ borderTop: '1px solid var(--border)' }}
+                    >
+                      <div
+                        className="py-2.5 flex items-baseline justify-between gap-4"
+                        style={{ borderBottom: '1px solid var(--border)' }}
+                      >
+                        <span style={{ color: 'var(--ink-muted)' }}>EXECUTION</span>
+                        <span className="text-right">100% browser · zero backend</span>
+                      </div>
+                      <div
+                        className="py-2.5 flex items-baseline justify-between gap-4"
+                        style={{ borderBottom: '1px solid var(--border)' }}
+                      >
+                        <span style={{ color: 'var(--ink-muted)' }}>PROVIDERS</span>
+                        <span className="text-right">GitHub, GitLab &amp; self-hosted</span>
+                      </div>
+                      <div
+                        className="py-2.5 flex items-baseline justify-between gap-4"
+                        style={{ borderBottom: '1px solid var(--border)' }}
+                      >
+                        <span style={{ color: 'var(--ink-muted)' }}>PRIVATE REPOS</span>
+                        <span className="text-right">Read-only PAT · stays local</span>
+                      </div>
+                      <div className="py-2.5 flex items-baseline justify-between gap-4">
+                        <span style={{ color: 'var(--ink-muted)' }}>EXPORTS</span>
+                        <span className="text-right">Treemap, CSV &amp; structured JSON</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Interactive Connect Instrument */}
+                  <div className="lg:col-span-7">
+                    <ConnectPanel
+                      loading={loading}
+                      progressText={progressText}
+                      error={error}
+                      initialToken={savedToken}
+                      initialProvider={provider}
+                      onFetchPublic={handleFetchPublic}
+                      onFetchAuthenticated={handleFetchAuthenticated}
+                      onLoadDemo={handleLoadDemo}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="max-w-3xl mx-auto">
+                  <ConnectPanel
+                    loading={loading}
+                    progressText={progressText}
+                    error={error}
+                    initialToken={savedToken}
+                    initialProvider={provider}
+                    onFetchPublic={handleFetchPublic}
+                    onFetchAuthenticated={handleFetchAuthenticated}
+                    onLoadDemo={handleLoadDemo}
+                  />
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Dashboard */}
+          {profile && (
+            <section className="space-y-5 trw-enter">
+              {gitlabStatsNotice && (
+                <div
+                  className="flex items-start gap-3 p-4 rounded-[6px] text-xs"
+                  style={{
+                    backgroundColor: 'var(--gitlab-soft)',
+                    border: '1px solid color-mix(in srgb, var(--gitlab) 35%, transparent)',
+                  }}
+                >
+                  <Info
+                    className="w-4 h-4 shrink-0 mt-0.5"
+                    style={{ color: 'var(--gitlab)' }}
+                  />
+                  <div>
+                    <p className="font-semibold">
+                      GitLab omits storage statistics for unauthenticated requests
+                    </p>
+                    <p
+                      className="mt-0.5 leading-relaxed"
+                      style={{ color: 'var(--ink-secondary)' }}
+                    >
+                      All public projects for <strong>@{profile.login}</strong> were listed, but
+                      GitLab&apos;s REST API requires a read-only Personal Access Token (
+                      <code className="font-mono">read_api</code>) to return{' '}
+                      <code className="font-mono">statistics.storage_size</code>. Open{' '}
+                      <strong>Switch Account → Private Token</strong> to view Git + LFS + Packages
+                      weights.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Account Identity & Export Strip */}
+              <div className="surface-card rounded-[6px] px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.login}
+                    className="w-11 h-11 rounded-[5px] shrink-0 object-cover"
+                    style={{ border: '1px solid var(--border)' }}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h1 className="font-display text-lg font-bold tracking-[-0.02em] truncate">
+                        {profile.name || profile.login}
+                      </h1>
+                      <a
+                        href={profile.html_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-mono transition-colors hover:underline"
+                        style={{ color: 'var(--ink-secondary)' }}
+                      >
+                        @{profile.login}
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                    {profile.bio && (
+                      <p
+                        className="text-xs truncate max-w-2xl mt-0.5"
+                        style={{ color: 'var(--ink-muted)' }}
+                      >
+                        {profile.bio}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => exportReposToCSV(filteredRepos, profile.login)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] font-mono text-xs font-medium transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <Download className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+                    <span>Export CSV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportReposToJSON(filteredRepos, profile.login)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] font-mono text-xs font-medium transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--bg-subtle)',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <Download className="w-3.5 h-3.5" style={{ color: 'var(--private)' }} />
+                    <span>Export JSON</span>
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* Account Header Bar */}
-            <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <img
-                  src={profile.avatar_url}
-                  alt={profile.login}
-                  className="w-12 h-12 rounded-xl border border-zinc-700 shrink-0"
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-lg font-bold text-white truncate">
-                      {profile.name || profile.login}
-                    </h2>
-                    <a
-                      href={profile.html_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-mono text-zinc-400 hover:text-emerald-400 transition-colors"
+              {/* Precision Filter Toolbar */}
+              <div className="surface-card rounded-[6px] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search
+                    className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
+                    style={{ color: 'var(--ink-muted)' }}
+                  />
+                  <input
+                    type="text"
+                    value={filters.search}
+                    onChange={(e) =>
+                      setFilters((f) => ({ ...f, search: e.target.value }))
+                    }
+                    placeholder="Filter by repository name or description..."
+                    className="w-full rounded-[5px] pl-8 pr-3 py-1.5 text-xs focus:outline-none transition-colors"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--ink)',
+                    }}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <label
+                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] cursor-pointer select-none"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={filters.includeForks}
+                      onChange={(e) =>
+                        setFilters((f) => ({ ...f, includeForks: e.target.checked }))
+                      }
+                      className="trw-checkbox"
+                    />
+                    <span>Forks</span>
+                  </label>
+
+                  <label
+                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[5px] cursor-pointer select-none"
+                    style={{
+                      backgroundColor: 'var(--bg-canvas)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--ink)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={filters.includeArchived}
+                      onChange={(e) =>
+                        setFilters((f) => ({ ...f, includeArchived: e.target.checked }))
+                      }
+                      className="trw-checkbox"
+                    />
+                    <span>Archived</span>
+                  </label>
+
+                  {hasPrivateRepos && (
+                    <select
+                      value={filters.visibility}
+                      onChange={(e) =>
+                        setFilters((f) => ({
+                          ...f,
+                          visibility: e.target.value as FilterState['visibility'],
+                        }))
+                      }
+                      className="rounded-[5px] px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--ink)',
+                      }}
                     >
-                      @{profile.login}
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                  {profile.bio && (
-                    <p className="text-xs text-zinc-400 truncate max-w-xl mt-0.5">
-                      {profile.bio}
-                    </p>
+                      <option value="all">All visibility</option>
+                      <option value="public">Public only</option>
+                      <option value="private">Private only</option>
+                    </select>
+                  )}
+
+                  {availableLanguages.length > 0 && (
+                    <select
+                      value={filters.language}
+                      onChange={(e) =>
+                        setFilters((f) => ({ ...f, language: e.target.value }))
+                      }
+                      className="rounded-[5px] px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--bg-canvas)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <option value="all">All languages</option>
+                      {availableLanguages.map((lang) => (
+                        <option key={lang} value={lang}>
+                          {lang}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => setFilters(DEFAULT_FILTERS)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[5px] font-mono text-[11px] cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>
+                        Reset ({filteredRepos.length}/{repos.length})
+                      </span>
+                    </button>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => exportReposToCSV(filteredRepos, profile.login)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Export CSV</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => exportReposToJSON(filteredRepos, profile.login)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Export JSON</span>
-                </button>
-              </div>
-            </div>
+              {/* Unified KPI Telemetry Strip */}
+              <SummaryCards repos={filteredRepos} />
 
-            {/* Filter Toolbar */}
-            <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={filters.search}
-                  onChange={(e) =>
-                    setFilters((f) => ({ ...f, search: e.target.value }))
-                  }
-                  placeholder="Filter repositories by name or description..."
-                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                />
-              </div>
+              {/* Treemap, Ranked Bars, Language Donut & Audit Ledger */}
+              <StorageCharts repos={filteredRepos} />
 
-              <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="inline-flex items-center gap-1 text-zinc-500 mr-1">
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  Filters:
-                </span>
-
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={filters.includeForks}
-                    onChange={(e) =>
-                      setFilters((f) => ({ ...f, includeForks: e.target.checked }))
-                    }
-                    className="rounded border-zinc-700 bg-zinc-900 text-emerald-500"
-                  />
-                  <span>Forks</span>
-                </label>
-
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={filters.includeArchived}
-                    onChange={(e) =>
-                      setFilters((f) => ({ ...f, includeArchived: e.target.checked }))
-                    }
-                    className="rounded border-zinc-700 bg-zinc-900 text-emerald-500"
-                  />
-                  <span>Archived</span>
-                </label>
-
-                {hasPrivateRepos && (
-                  <select
-                    value={filters.visibility}
-                    onChange={(e) =>
-                      setFilters((f) => ({
-                        ...f,
-                        visibility: e.target.value as FilterState['visibility'],
-                      }))
-                    }
-                    className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                  >
-                    <option value="all">All Visibility</option>
-                    <option value="public">Public Only</option>
-                    <option value="private">Private Only</option>
-                  </select>
-                )}
-
-                {availableLanguages.length > 0 && (
-                  <select
-                    value={filters.language}
-                    onChange={(e) =>
-                      setFilters((f) => ({ ...f, language: e.target.value }))
-                    }
-                    className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-                  >
-                    <option value="all">All Languages</option>
-                    {availableLanguages.map((lang) => (
-                      <option key={lang} value={lang}>
-                        {lang}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-            </div>
-
-            {/* KPI Cards */}
-            <SummaryCards repos={filteredRepos} />
-
-            {/* Charts, Treemap & Insights */}
-            <StorageCharts repos={filteredRepos} />
-
-            {/* Repository Table */}
-            <RepoTable repos={filteredRepos} />
-          </section>
-        )}
+              {/* Sortable Repository Breakdown Table */}
+              <RepoTable repos={filteredRepos} />
+            </section>
+          )}
+        </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-900 py-5 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+      {/* Minimal Architectural Colophon */}
+      <footer
+        className="py-4 mt-auto"
+        style={{
+          borderTop: '1px solid var(--border)',
+          backgroundColor: 'var(--bg-surface)',
+        }}
+      >
+        <div
+          className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px]"
+          style={{ color: 'var(--ink-muted)' }}
+        >
           <p>
-            Total Repo Weight Calculator · 100% client-side open-source GitHub &amp; GitLab storage analyzer (MIT License)
+            Total Repo Weight Calculator · Open-source client-side Git storage analyzer (MIT)
           </p>
           <p>
-            GitHub sizes reflect Git objects in KB; GitLab authenticated sizes include Git + LFS + Packages.
+            GitHub reports Git object size in KB · GitLab PAT includes Git, LFS &amp; Packages
           </p>
         </div>
       </footer>

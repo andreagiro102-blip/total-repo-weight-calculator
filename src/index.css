@@ -1,30 +1,176 @@
 @import "tailwindcss";
 
+:root {
+  --bg-canvas: #f4f1ea;
+  --bg-surface: #fcfbf8;
+  --bg-subtle: #ebe6dc;
+  --bg-hover: #e3ddd0;
+  --border: #d8d1c4;
+  --border-strong: #b6ae9e;
+  --ink: #171614;
+  --ink-secondary: #524e46;
+  --ink-muted: #7f796e;
+  --accent: #d64222;
+  --accent-hover: #b83518;
+  --accent-soft: rgba(214, 66, 34, 0.09);
+  --accent-ink: #faf8f5;
+  --gitlab: #c8521a;
+  --gitlab-soft: rgba(200, 82, 26, 0.1);
+  --private: #2d4f8e;
+  --private-soft: rgba(45, 79, 142, 0.1);
+  --warn: #996210;
+  --warn-soft: rgba(153, 98, 16, 0.1);
+  --grid-dot: rgba(23, 22, 20, 0.055);
+  --shadow-card: 0 1px 2px rgba(23, 22, 20, 0.04), 0 8px 24px -16px rgba(23, 22, 20, 0.12);
+}
+
+html.dark {
+  --bg-canvas: #121210;
+  --bg-surface: #1a1917;
+  --bg-subtle: #23221f;
+  --bg-hover: #2c2b27;
+  --border: #2e2d29;
+  --border-strong: #47453e;
+  --ink: #f2efe9;
+  --ink-secondary: #ada79c;
+  --ink-muted: #7a756c;
+  --accent: #e85a36;
+  --accent-hover: #f26c4b;
+  --accent-soft: rgba(232, 90, 54, 0.14);
+  --accent-ink: #121210;
+  --gitlab: #eb7338;
+  --gitlab-soft: rgba(235, 115, 56, 0.14);
+  --private: #7ea3e0;
+  --private-soft: rgba(126, 163, 224, 0.14);
+  --warn: #dfa042;
+  --warn-soft: rgba(223, 160, 66, 0.14);
+  --grid-dot: rgba(242, 239, 233, 0.045);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -18px rgba(0, 0, 0, 0.65);
+}
+
 @layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink);
+  }
+
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--ink);
+    min-height: 100vh;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
   code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent);
   }
 }
 
-/* Custom sleek scrollbars */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.bg-drafting-grid {
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--border);
+}
+
+.hairline-t {
+  border-top: 1px solid var(--border);
+}
+
+.hairline-r {
+  border-right: 1px solid var(--border);
+}
+
+/* Custom crisp checkboxes */
+.trw-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+  flex-shrink: 0;
+}
+
+.trw-checkbox:checked {
+  background-color: var(--ink);
+  border-color: var(--ink);
+}
+
+.trw-checkbox:checked::after {
+  content: '';
+  width: 8px;
+  height: 5px;
+  border-left: 1.75px solid var(--bg-surface);
+  border-bottom: 1.75px solid var(--bg-surface);
+  transform: rotate(-45deg) translate(0.5px, -1px);
+}
+
+/* Subtle entrance transition for dashboard mount */
+@keyframes trwFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.trw-enter {
+  animation: trwFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Refined scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 4px;
+  background: var(--border-strong);
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: var(--ink-muted);
 }

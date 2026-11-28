@@ -12,6 +12,7 @@ interface TreemapDatum {
   name: string;
   fullName: string;
   size: number;
+  pctText: string;
   color: string;
   language: string;
   isPrivate?: boolean;
@@ -22,25 +23,57 @@ interface TreemapDatum {
 }
 
 interface CustomCellProps {
+  index?: number;
   x?: number;
   y?: number;
   width?: number;
   height?: number;
   name?: string;
   size?: number;
+  pctText?: string;
   color?: string;
   url?: string;
   depth?: number;
+  hoveredName?: string | null;
+  onHover?: (name: string | null) => void;
 }
 
 const CustomizedTreemapCell: React.FC<CustomCellProps> = (props) => {
-  const { x = 0, y = 0, width = 0, height = 0, name = '', size = 0, color = '#10b981', url, depth } = props;
+  const {
+    index = 0,
+    x = 0,
+    y = 0,
+    width = 0,
+    height = 0,
+    name = '',
+    size = 0,
+    pctText = '',
+    color = '#365F87',
+    url,
+    depth,
+    hoveredName,
+    onHover,
+  } = props;
 
   if (depth !== 1 || width < 4 || height < 4) return null;
 
-  const showTitle = width > 68 && height > 30;
-  const showSize = width > 68 && height > 48;
-  const maxChars = Math.max(4, Math.floor((width - 14) / 7));
+  const pad = 2;
+  const rx = x + pad;
+  const ry = y + pad;
+  const rw = Math.max(0, width - pad * 2);
+  const rh = Math.max(0, height - pad * 2);
+
+  if (rw < 3 || rh < 3) return null;
+
+  const isHovered = hoveredName === name;
+  const isDimmed = hoveredName !== null && !isHovered;
+  const showTitle = rw > 72 && rh > 34;
+  const showSize = rw > 72 && rh > 54;
+  const showPct = rw > 120 && rh > 78;
+
+  const clipId = `trw-cell-clip-${index}`;
+  const fontSize = rw > 190 ? 13 : rw > 110 ? 12 : 11;
+  const maxChars = Math.max(5, Math.floor((rw - 20) / (fontSize * 0.62)));
   const label = name.length > maxChars ? `${name.slice(0, maxChars - 1)}…` : name;
 
   return (
@@ -48,65 +81,93 @@ const CustomizedTreemapCell: React.FC<CustomCellProps> = (props) => {
       onClick={() => {
         if (url) window.open(url, '_blank', 'noopener,noreferrer');
       }}
+      onMouseEnter={() => onHover?.(name)}
+      onMouseLeave={() => onHover?.(null)}
       style={{ cursor: url ? 'pointer' : 'default' }}
     >
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={rx + 6} y={ry + 4} width={Math.max(0, rw - 12)} height={Math.max(0, rh - 8)} />
+        </clipPath>
+      </defs>
+
       <rect
-        x={x + 1.5}
-        y={y + 1.5}
-        width={Math.max(0, width - 3)}
-        height={Math.max(0, height - 3)}
-        rx={6}
-        ry={6}
+        x={rx}
+        y={ry}
+        width={rw}
+        height={rh}
+        rx={3}
+        ry={3}
         fill={color}
-        fillOpacity={0.82}
-        stroke="#09090b"
-        strokeWidth={2}
-        className="transition-opacity hover:opacity-100"
+        fillOpacity={isDimmed ? 0.62 : 0.96}
+        stroke={isHovered ? '#FAF8F5' : 'none'}
+        strokeWidth={isHovered ? 1.5 : 0}
+        style={{ transition: 'fill-opacity 140ms ease' }}
       />
-      <rect
-        x={x + 1.5}
-        y={y + 1.5}
-        width={Math.max(0, width - 3)}
-        height={Math.max(0, height - 3)}
-        rx={6}
-        ry={6}
-        fill="url(#treemapSheen)"
+
+      {/* Crisp subtle top architectural highlight edge */}
+      <line
+        x1={rx + 2}
+        y1={ry + 0.75}
+        x2={rx + rw - 2}
+        y2={ry + 0.75}
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth={1}
         pointerEvents="none"
       />
-      {showTitle && (
-        <text
-          x={x + 10}
-          y={y + 22}
-          fill="#ffffff"
-          stroke="none"
-          fontSize={width > 140 ? 13 : 11.5}
-          fontWeight={600}
-          style={{ pointerEvents: 'none' }}
-        >
-          {label}
-        </text>
-      )}
-      {showSize && (
-        <text
-          x={x + 10}
-          y={y + 40}
-          fill="rgba(255,255,255,0.9)"
-          stroke="none"
-          fontSize={11}
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          style={{ pointerEvents: 'none' }}
-        >
-          {formatSizeKB(size)}
-        </text>
-      )}
+
+      <g clipPath={`url(#${clipId})`} pointerEvents="none">
+        {showTitle && (
+          <text
+            x={rx + 10}
+            y={ry + 21}
+            fill="#FAF8F5"
+            stroke="none"
+            fontSize={fontSize}
+            fontWeight={600}
+            fontFamily="'Space Grotesk', -apple-system, sans-serif"
+            letterSpacing="-0.015em"
+          >
+            {label}
+          </text>
+        )}
+        {showSize && (
+          <text
+            x={rx + 10}
+            y={ry + 39}
+            fill="rgba(250,248,245,0.88)"
+            stroke="none"
+            fontSize={11}
+            fontFamily="'IBM Plex Mono', ui-monospace, monospace"
+          >
+            {formatSizeKB(size)}
+          </text>
+        )}
+        {showPct && pctText && (
+          <text
+            x={rx + 10}
+            y={ry + rh - 10}
+            fill="rgba(250,248,245,0.68)"
+            stroke="none"
+            fontSize={10.5}
+            fontFamily="'IBM Plex Mono', ui-monospace, monospace"
+          >
+            {pctText}% share
+          </text>
+        )}
+      </g>
     </g>
   );
 };
 
 export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
   const [groupBy, setGroupBy] = useState<'repo' | 'language'>('repo');
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
 
   const totalSizeKB = useMemo(() => repos.reduce((acc, r) => acc + r.size, 0), [repos]);
+
+  const pct = (part: number) =>
+    totalSizeKB > 0 ? ((part / totalSizeKB) * 100).toFixed(1) : '0.0';
 
   const treemapData: TreemapDatum[] = useMemo(() => {
     const nonEmpty = repos.filter((r) => r.size > 0);
@@ -116,6 +177,7 @@ export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
         name: r.name,
         fullName: r.full_name,
         size: r.size,
+        pctText: totalSizeKB > 0 ? ((r.size / totalSizeKB) * 100).toFixed(1) : '0.0',
         color: getLanguageColor(r.language),
         language: r.language || 'Unknown',
         isPrivate: r.private,
@@ -128,7 +190,8 @@ export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
           name: `+${sorted.length - 28} others`,
           fullName: `${sorted.length - 28} smaller repositories`,
           size: restSize,
-          color: '#3f3f46',
+          pctText: totalSizeKB > 0 ? ((restSize / totalSizeKB) * 100).toFixed(1) : '0.0',
+          color: '#6B675E',
           language: 'Mixed',
           isPrivate: false,
           isFork: false,
@@ -138,7 +201,6 @@ export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
       return top;
     }
 
-    // Group by language
     const map = new Map<string, { size: number; count: number }>();
     for (const r of nonEmpty) {
       const lang = r.language || 'Unknown';
@@ -150,108 +212,207 @@ export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
         name: lang,
         fullName: `${lang} (${info.count} ${info.count === 1 ? 'repo' : 'repos'})`,
         size: info.size,
+        pctText: totalSizeKB > 0 ? ((info.size / totalSizeKB) * 100).toFixed(1) : '0.0',
         color: getLanguageColor(lang === 'Unknown' ? null : lang),
         language: lang,
         repoCount: info.count,
       }))
       .sort((a, b) => b.size - a.size);
-  }, [repos, groupBy]);
+  }, [repos, groupBy, totalSizeKB]);
+
+  const activeItem = useMemo(
+    () => treemapData.find((d) => d.name === hoveredName) || null,
+    [treemapData, hoveredName]
+  );
+
+  const legendLanguages = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of repos) {
+      const lang = r.language || 'Unknown';
+      map.set(lang, (map.get(lang) || 0) + r.size);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 7)
+      .map(([name]) => ({
+        name,
+        color: getLanguageColor(name === 'Unknown' ? null : name),
+      }));
+  }, [repos]);
 
   if (treemapData.length === 0) return null;
 
-  const pct = (part: number) =>
-    totalSizeKB > 0 ? ((part / totalSizeKB) * 100).toFixed(1) : '0.0';
-
   return (
-    <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2">
-          <LayoutGrid className="w-4 h-4 text-teal-400" />
-          <div>
-            <h2 className="text-sm font-semibold text-zinc-100">
-              Interactive Storage Treemap
+    <div className="surface-card rounded-[6px] overflow-hidden">
+      {/* Header Strip */}
+      <div
+        className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        style={{ borderBottom: '1px solid var(--border)' }}
+      >
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              FIG 01
+            </span>
+            <h2 className="font-display text-sm font-semibold tracking-[-0.01em]">
+              Proportional Storage Treemap
             </h2>
-            <p className="text-xs text-zinc-500">
-              Area proportional to repository weight · Click any block to open repository
-            </p>
           </div>
+          <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--ink-muted)' }}>
+            {activeItem ? (
+              <span className="font-mono" style={{ color: 'var(--ink)' }}>
+                {activeItem.fullName} · {formatSizeKB(activeItem.size)} ({activeItem.pctText}%)
+              </span>
+            ) : (
+              'Block area scales linearly with disk footprint · Click any block to open repository'
+            )}
+          </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-xl bg-zinc-950 border border-zinc-800 self-start sm:self-auto">
+        <div
+          className="inline-flex items-center p-0.5 rounded-[5px] self-start sm:self-auto shrink-0"
+          style={{
+            backgroundColor: 'var(--bg-subtle)',
+            border: '1px solid var(--border)',
+          }}
+        >
           <button
             type="button"
-            onClick={() => setGroupBy('repo')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            onClick={() => {
+              setGroupBy('repo');
+              setHoveredName(null);
+            }}
+            data-testid="treemap-by-repo"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] font-mono text-[11px] font-medium transition-colors cursor-pointer"
+            style={
               groupBy === 'repo'
-                ? 'bg-zinc-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
+                ? {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--ink)',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                  }
+                : { color: 'var(--ink-muted)' }
+            }
           >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>By Repository</span>
+            <LayoutGrid className="w-3 h-3" />
+            <span>By Repo</span>
           </button>
           <button
             type="button"
-            onClick={() => setGroupBy('language')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            onClick={() => {
+              setGroupBy('language');
+              setHoveredName(null);
+            }}
+            data-testid="treemap-by-lang"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] font-mono text-[11px] font-medium transition-colors cursor-pointer"
+            style={
               groupBy === 'language'
-                ? 'bg-zinc-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
+                ? {
+                    backgroundColor: 'var(--bg-surface)',
+                    color: 'var(--ink)',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                  }
+                : { color: 'var(--ink-muted)' }
+            }
           >
-            <Layers className="w-3.5 h-3.5" />
+            <Layers className="w-3 h-3" />
             <span>By Language</span>
           </button>
         </div>
       </div>
 
-      <div className="h-72 sm:h-80 w-full rounded-xl overflow-hidden bg-zinc-950/70 p-1">
-        <ResponsiveContainer width="100%" height="100%">
-          <Treemap
-            data={treemapData}
-            dataKey="size"
-            aspectRatio={16 / 9}
-            stroke="#09090b"
-            isAnimationActive={false}
-            content={<CustomizedTreemapCell />}
-          >
-            <defs>
-              <linearGradient id="treemapSheen" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity={0.14} />
-                <stop offset="100%" stopColor="#000000" stopOpacity={0.22} />
-              </linearGradient>
-            </defs>
-            <Tooltip
-              content={({ active, payload }) => {
-                if (!active || !payload?.length) return null;
-                const item = payload[0].payload as TreemapDatum;
-                return (
-                  <div className="bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 shadow-2xl text-xs">
-                    <p className="font-semibold text-zinc-100">{item.fullName}</p>
-                    <p className="text-emerald-400 font-mono mt-1">
-                      {formatSizeKB(item.size)} ({pct(item.size)}% of total)
-                    </p>
-                    {groupBy === 'repo' && (
-                      <div className="flex items-center gap-2 mt-1 text-zinc-400">
-                        <span>{item.language}</span>
-                        {item.isPrivate && (
-                          <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px]">
-                            Private
+      {/* Treemap Canvas */}
+      <div
+        className="p-3"
+        style={{ backgroundColor: 'var(--bg-canvas)' }}
+      >
+        <div className="h-[310px] sm:h-[340px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <Treemap
+              data={treemapData}
+              dataKey="size"
+              aspectRatio={16 / 9}
+              stroke="none"
+              isAnimationActive={false}
+              content={
+                <CustomizedTreemapCell
+                  hoveredName={hoveredName}
+                  onHover={setHoveredName}
+                />
+              }
+            >
+              <Tooltip
+                cursor={false}
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const item = payload[0].payload as TreemapDatum;
+                  return (
+                    <div
+                      className="rounded-[5px] px-3 py-2 text-xs shadow-lg"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        border: '1px solid var(--border-strong)',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <p className="font-display font-semibold">{item.fullName}</p>
+                      <p className="font-mono mt-1" style={{ color: 'var(--accent)' }}>
+                        {formatSizeKB(item.size)} · {pct(item.size)}% of total
+                      </p>
+                      {groupBy === 'repo' && (
+                        <div
+                          className="flex items-center gap-2 mt-1 font-mono text-[10px]"
+                          style={{ color: 'var(--ink-secondary)' }}
+                        >
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              className="w-2 h-2 rounded-[2px]"
+                              style={{ backgroundColor: item.color }}
+                            />
+                            {item.language}
                           </span>
-                        )}
-                        {item.isFork && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">
-                            Fork
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              }}
-            />
-          </Treemap>
-        </ResponsiveContainer>
+                          {item.isPrivate && (
+                            <span style={{ color: 'var(--private)' }}>PRIVATE</span>
+                          )}
+                          {item.isFork && (
+                            <span style={{ color: 'var(--warn)' }}>FORK</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }}
+              />
+            </Treemap>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Compact Color Key Footer */}
+      <div
+        className="px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
+        style={{
+          borderTop: '1px solid var(--border)',
+          color: 'var(--ink-muted)',
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {legendLanguages.map((lang) => (
+            <span key={lang.name} className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2 h-2 rounded-[2px] shrink-0"
+                style={{ backgroundColor: lang.color }}
+              />
+              <span>{lang.name}</span>
+            </span>
+          ))}
+        </div>
+        <span>
+          {treemapData.length} {groupBy === 'repo' ? 'blocks' : 'languages'}
+        </span>
       </div>
     </div>
   );

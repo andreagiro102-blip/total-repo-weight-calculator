@@ -28,38 +28,43 @@ export function formatRelativeDate(isoDate: string): string {
   return `${diffYears}y ago`;
 }
 
+/**
+ * Calibrated editorial pigment palette:
+ * Distinct per-language identities harmonized for print-grade contrast
+ * on both warm paper light and matte obsidian dark surfaces.
+ */
 const LANGUAGE_COLORS: Record<string, string> = {
-  TypeScript: '#3178c6',
-  JavaScript: '#f1e05a',
-  Python: '#3572A5',
-  Rust: '#dea584',
-  Go: '#00ADD8',
-  Java: '#b07219',
-  'C++': '#f34b7d',
-  C: '#555555',
-  'C#': '#178600',
-  Ruby: '#701516',
-  PHP: '#4F5D95',
-  Swift: '#F05138',
-  Kotlin: '#A97BFF',
-  Dart: '#00B4AB',
-  HTML: '#e34c26',
-  CSS: '#563d7c',
-  SCSS: '#c6538c',
-  Shell: '#89e051',
-  Vue: '#41b883',
-  Svelte: '#ff3e00',
-  Dockerfile: '#384d54',
-  Jupyter: '#DA5B0B',
-  'Jupyter Notebook': '#DA5B0B',
-  Lua: '#000080',
-  Elixir: '#6e4a7e',
-  Zig: '#ec915c',
+  TypeScript: '#2B6CB0',
+  JavaScript: '#B78C20',
+  Python: '#365F87',
+  Rust: '#B85A3A',
+  Go: '#1F7F8E',
+  Java: '#9B5A24',
+  'C++': '#9E3F5E',
+  C: '#4E5358',
+  'C#': '#2F7D4C',
+  Ruby: '#8E2E3B',
+  PHP: '#5A5E8C',
+  Swift: '#C94B2B',
+  Kotlin: '#6E5696',
+  Dart: '#267B75',
+  HTML: '#BD5132',
+  CSS: '#5C4C7D',
+  SCSS: '#9C4872',
+  Shell: '#4D7C46',
+  Vue: '#3B8064',
+  Svelte: '#C44D2D',
+  Dockerfile: '#3E5B66',
+  Jupyter: '#B55B24',
+  'Jupyter Notebook': '#B55B24',
+  Lua: '#3B4978',
+  Elixir: '#6A4A7A',
+  Zig: '#BA7932',
 };
 
 export function getLanguageColor(language: string | null): string {
-  if (!language) return '#71717a';
-  return LANGUAGE_COLORS[language] || '#10b981';
+  if (!language) return '#6B675E';
+  return LANGUAGE_COLORS[language] || '#5C6B73';
 }
 
 export function exportReposToCSV(repos: RepoItem[], username: string): void {

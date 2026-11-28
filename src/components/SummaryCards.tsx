@@ -1,5 +1,4 @@
 import React from 'react';
-import { HardDrive, FolderGit2, BarChart3, Flame } from 'lucide-react';
 import { RepoItem } from '../types';
 import { formatSizeKB } from '../utils/format';
 
@@ -24,114 +23,150 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ repos }) => {
     (max, r) => (!max || r.size > max.size ? r : max),
     null
   );
-  const heaviestPct =
-    heaviest && totalSizeKB > 0 ? ((heaviest.size / totalSizeKB) * 100).toFixed(1) : '0';
+  const heaviestPctNum =
+    heaviest && totalSizeKB > 0 ? (heaviest.size / totalSizeKB) * 100 : 0;
+  const heaviestPct = heaviestPctNum.toFixed(1);
 
   const publicCount = repos.filter((r) => !r.private).length;
   const privateCount = repos.filter((r) => r.private).length;
   const forkCount = repos.filter((r) => r.fork).length;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {/* Total Storage */}
-      <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            Total Weight
-          </span>
-          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
-            <HardDrive className="w-4 h-4" />
+    <div className="surface-card rounded-[6px] overflow-hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        {/* 01 / Total Footprint */}
+        <div
+          className="p-5 flex flex-col justify-between gap-4 border-b lg:border-b-0 sm:border-r"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className="flex items-center justify-between">
+            <span
+              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              01 · Total Footprint
+            </span>
+            <span
+              className="w-2 h-2 rounded-[2px]"
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
           </div>
-        </div>
-        <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-white tracking-tight">
+          <div className="font-display text-3xl font-bold tracking-[-0.03em] tabular-nums leading-none">
             {formatSizeKB(totalSizeKB)}
           </div>
-          <p className="text-xs text-zinc-500 mt-1 font-mono">
-            {totalSizeKB.toLocaleString('en-US')} KB total
+          <p
+            className="font-mono text-[11px] leading-none"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            {totalSizeKB.toLocaleString('en-US')} KB exact
           </p>
         </div>
-      </div>
 
-      {/* Repo Count */}
-      <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            Repositories
+        {/* 02 / Repositories */}
+        <div
+          className="p-5 flex flex-col justify-between gap-4 border-b lg:border-b-0 lg:border-r"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <span
+            className="font-mono text-[11px] uppercase tracking-[0.08em]"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            02 · Repositories
           </span>
-          <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
-            <FolderGit2 className="w-4 h-4" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-white tracking-tight">
+          <div className="font-display text-3xl font-bold tracking-[-0.03em] tabular-nums leading-none">
             {repoCount.toLocaleString('en-US')}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-zinc-400">
-            <span>{publicCount} public</span>
+          <div
+            className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] leading-none"
+            style={{ color: 'var(--ink-secondary)' }}
+          >
+            <span>{publicCount} pub</span>
             {privateCount > 0 && (
               <>
-                <span className="text-zinc-600">·</span>
-                <span className="text-indigo-300">{privateCount} private</span>
+                <span style={{ color: 'var(--border-strong)' }}>/</span>
+                <span style={{ color: 'var(--private)' }}>{privateCount} priv</span>
               </>
             )}
-            <span className="text-zinc-600">·</span>
+            <span style={{ color: 'var(--border-strong)' }}>/</span>
             <span>{forkCount} forks</span>
           </div>
         </div>
-      </div>
 
-      {/* Average & Median */}
-      <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            Average / Median
+        {/* 03 / Mean & Median */}
+        <div
+          className="p-5 flex flex-col justify-between gap-4 border-b sm:border-b-0 sm:border-r"
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <span
+            className="font-mono text-[11px] uppercase tracking-[0.08em]"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            03 · Mean / Median
           </span>
-          <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400">
-            <BarChart3 className="w-4 h-4" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="text-2xl sm:text-3xl font-bold font-mono text-white tracking-tight">
+          <div className="font-display text-3xl font-bold tracking-[-0.03em] tabular-nums leading-none">
             {formatSizeKB(avgSizeKB)}
           </div>
-          <p className="text-xs text-zinc-400 mt-1">
-            Median:{' '}
-            <span className="font-mono text-zinc-200">{formatSizeKB(medianSizeKB)}</span>
+          <p
+            className="font-mono text-[11px] leading-none"
+            style={{ color: 'var(--ink-secondary)' }}
+          >
+            Median{' '}
+            <span style={{ color: 'var(--ink)' }}>{formatSizeKB(medianSizeKB)}</span>
           </p>
         </div>
-      </div>
 
-      {/* Heaviest Repo */}
-      <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            Heaviest Repo
-          </span>
-          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
-            <Flame className="w-4 h-4" />
+        {/* 04 / Heaviest Repository */}
+        <div className="p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono text-[11px] uppercase tracking-[0.08em]"
+              style={{ color: 'var(--ink-muted)' }}
+            >
+              04 · Heaviest Repo
+            </span>
+            {heaviest && (
+              <span
+                className="font-mono text-[11px] font-medium"
+                style={{ color: 'var(--accent)' }}
+              >
+                {heaviestPct}%
+              </span>
+            )}
           </div>
-        </div>
-        <div className="mt-3">
+          <div className="font-display text-3xl font-bold tracking-[-0.03em] tabular-nums leading-none">
+            {heaviest ? formatSizeKB(heaviest.size) : '—'}
+          </div>
           {heaviest ? (
-            <>
-              <div className="text-2xl sm:text-3xl font-bold font-mono text-white tracking-tight">
-                {formatSizeKB(heaviest.size)}
-              </div>
-              <p className="text-xs text-zinc-400 mt-1 truncate" title={heaviest.full_name}>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
                 <a
                   href={heaviest.html_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-amber-300 hover:underline font-medium"
+                  title={heaviest.full_name}
+                  className="font-mono text-[11px] leading-none truncate hover:underline"
+                  style={{ color: 'var(--ink-secondary)' }}
                 >
                   {heaviest.name}
-                </a>{' '}
-                <span className="text-zinc-500">({heaviestPct}%)</span>
-              </p>
-            </>
+                </a>
+                <div
+                  className="h-[3px] w-14 rounded-full overflow-hidden shrink-0"
+                  style={{ backgroundColor: 'var(--bg-subtle)' }}
+                >
+                  <div
+                    className="h-full transition-all duration-300"
+                    style={{
+                      width: `${Math.min(100, Math.max(4, heaviestPctNum))}%`,
+                      backgroundColor: 'var(--accent)',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           ) : (
-            <div className="text-2xl font-bold font-mono text-zinc-600">—</div>
+            <p className="font-mono text-[11px] leading-none" style={{ color: 'var(--ink-muted)' }}>
+              No repositories
+            </p>
           )}
         </div>
       </div>

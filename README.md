@@ -1,20 +1,20 @@
 # Total Repo Weight Calculator
 
-> 100% client-side, open-source dashboard to calculate and visualize the total storage weight of your **GitHub** and **GitLab** repositories.
+> 100% client-side, open-source storage instrument to measure and audit the total disk footprint of your **GitHub** and **GitLab** repositories.
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-10b981?style=flat-square&logo=github)](https://andreagiro102-blip.github.io/total-repo-weight-calculator/)
-![MIT License](https://img.shields.io/badge/license-MIT-emerald?style=flat-square)
-![React 19](https://img.shields.io/badge/React-19-61dafb?style=flat-square)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?style=flat-square)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-D64222?style=flat-square&logo=github)](https://andreagiro102-blip.github.io/total-repo-weight-calculator/)
+![MIT License](https://img.shields.io/badge/license-MIT-171614?style=flat-square)
+![React 19](https://img.shields.io/badge/React-19-2B6CB0?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-365F87?style=flat-square)
 
 <p align="center">
-  <img src="./docs/demo.gif" alt="Total Repo Weight Calculator presentation preview" width="800">
+  <img src="./docs/demo.gif" alt="Total Repo Weight Calculator live interactive walkthrough" width="840">
 </p>
 
 <p align="center">
   <em>
-    Full HD 16:9 Presentation Video: <a href="./docs/presentation-github.mp4"><code>docs/presentation-github.mp4</code></a> ·
-    Vertical 9:16 Social Video (Reels / Shorts / TikTok): <a href="./docs/social-vertical.mp4"><code>docs/social-vertical.mp4</code></a>
+    16:9 Full HD Presentation Video: <a href="./docs/presentation-github.mp4"><code>docs/presentation-github.mp4</code></a> ·
+    9:16 Vertical Social Video (Reels / Shorts / TikTok): <a href="./docs/social-vertical.mp4"><code>docs/social-vertical.mp4</code></a>
   </em>
 </p>
 
@@ -22,22 +22,23 @@
 
 ## How to Use
 
-You can use **Total Repo Weight Calculator** directly in your browser (zero install) or run it locally.
+Run **Total Repo Weight Calculator** directly in your browser (zero install, zero backend) or start it locally.
 
-### Option A — Use Online (Recommended, 1 Click)
+### Option A — Use Online (1 Click)
 
 1. Open the live web app: **[https://andreagiro102-blip.github.io/total-repo-weight-calculator/](https://andreagiro102-blip.github.io/total-repo-weight-calculator/)**
-2. Choose your provider at the top of the card: **GitHub** or **GitLab** (also supports custom self-hosted GitLab URLs).
-3. Pick one of the three modes:
-   - **No Auth (Public Only)**: Type any username or organization (e.g. `torvalds`, `vercel`, or your own username) and click **Calculate Weight**. No login required.
-   - **Authenticate (Private + Public)**: Paste a read-only Personal Access Token to include **private repositories**, raise the GitHub rate limit from 60 to 5,000 req/hr, and unlock full Git + LFS + Packages stats on GitLab.
-     - Click **"Generate read-only token"** inside the app to open the pre-filled GitHub/GitLab token page.
-     - Your token **never leaves your browser** — requests go directly from your browser to `api.github.com` or your GitLab instance.
-   - **Load Demo Dataset**: Click **Load Demo Dataset** at the bottom of the card to explore the full dashboard immediately without entering any account.
-4. Explore the dashboard:
-   - Toggle **Forks**, **Archived**, **Visibility**, **Language**, or search by name/description to recalculate totals in real time.
-   - Click any block in the **Interactive Storage Treemap** to open that repository directly.
-   - Click **Export CSV** or **Export JSON** to download the filtered report.
+2. Choose your provider: **GitHub** or **GitLab** (supports `gitlab.com` and custom self-hosted instances).
+3. Select a mode:
+   - **Public Lookup**: Enter any username, organization, or GitLab group (e.g. `torvalds`, `vercel`, or your handle) and click **Calculate Weight**.
+   - **Private Token (PAT)**: Paste a read-only Personal Access Token to include **private repositories**, raise GitHub's limit from 60 to 5,000 req/hr, and unlock full Git + LFS + Packages stats on GitLab.
+     - Click **Generate read-only token** inside the form to open the pre-filled GitHub/GitLab token page.
+     - Your token **never leaves your browser** — all requests go directly from your browser to `api.github.com` or your GitLab instance.
+   - **Load Sample Dataset**: Click **Load Sample Dataset** to explore the full dashboard immediately with realistic mixed public, private, archived, and forked repos.
+4. Explore and export:
+   - Filter live by **Forks**, **Archived**, **Visibility**, **Language**, or search query to recalculate totals and charts in real time.
+   - Toggle the **Proportional Storage Treemap** between **By Repo** and **By Language**, or click any block to open the repository directly.
+   - Switch between **Paper Light** and **Obsidian Dark** themes from the top bar.
+   - Export filtered results to **CSV** or **JSON**.
 
 ### Option B — Run Locally
 
@@ -48,40 +49,43 @@ npm install
 npm run dev
 ```
 
-Then open **`http://localhost:5173`** in your browser.
+Open **`http://localhost:5173`** in your browser.
 
 ---
 
-## Preview
+## Interface
 
-### Dashboard & Interactive Storage Treemap
+### Dashboard & Proportional Storage Treemap (Paper Light)
 ![Total Repo Weight Calculator Dashboard and Treemap](./docs/dashboard-treemap.png)
 
-### Charts & Automated Storage Insights
-![Total Repo Weight Calculator Charts and Insights](./docs/charts-insights.png)
+### Ranked Weights, Interactive Language Donut & Storage Audit Ledger
+![Total Repo Weight Calculator Charts and Audit Ledger](./docs/charts-insights.png)
+
+### Obsidian Dark Mode
+![Total Repo Weight Calculator Dark Mode](./docs/dashboard-dark.png)
 
 ### Multi-Provider Connect Panel (GitHub & GitLab)
 ![Total Repo Weight Calculator Connect Panel](./docs/landing.png)
 
 ---
 
-## Features
+## Capabilities
 
 - **Multi-Provider Support**:
   - **GitHub** (users & organizations)
   - **GitLab** (`gitlab.com` + custom **self-hosted** GitLab instances)
-- **Choose Your Auth Mode**:
-  - **No Auth (Public Mode)**: Enter any username/org/group with zero login.
-  - **Authenticated Mode (Client-Side PAT)**: Provide a read-only Personal Access Token to include **private repositories**, raise API rate limits (5,000 req/hr on GitHub), and unlock full Git + LFS + Packages stats on GitLab.
-  - **Built-in Demo Dataset**: Preview the full dashboard with one click.
-- **Privacy-First Architecture**: Zero backend servers. Tokens stay in your browser (memory or optional tab-only `sessionStorage`) and talk directly to `api.github.com` or your GitLab instance.
-- **Rich Visualizations**:
-  - **Interactive Storage Treemap** (group by repository or by language, click any block to open the repo)
-  - **Top 10 Heaviest Repositories** horizontal bar chart
-  - **Storage by Language** donut chart
-  - **Original vs Forks** & **Public vs Private** storage breakdown
-  - **Automated Storage Insights** (top-3 concentration, heavy forks >= 10 MB, archived repos)
-- **Filter, Sort & Export**: Search by name/description, filter by forks/archived/visibility/language, sort by size/stars/updated, and export filtered results to **CSV** or **JSON**.
+- **Flexible Access Modes**:
+  - **Public Lookup**: Zero login for public profiles and orgs.
+  - **Private Token (PAT)**: Client-side read-only token for private repositories, 5,000 req/hr on GitHub, and full Git + LFS + Packages stats on GitLab.
+  - **Built-in Sample Dataset**: Instant local exploration (`?demo=1` supported).
+- **100% Client-Side Architecture**: No backend server, no telemetry, no analytics. Tokens stay in memory (or optional tab-scoped `sessionStorage`).
+- **Precision Visualizations**:
+  - **Proportional Storage Treemap** (group by repository or by language, hover telemetry readout, click-through blocks)
+  - **Top 10 Heaviest Repositories** ranked proportional bar breakdown
+  - **Storage by Language** interactive donut chart with live centered telemetry
+  - **Storage Composition** meters (Original vs. Forks, Public vs. Private, Active vs. Archived)
+  - **Automated Storage Findings** audit ledger (top-3 concentration, heavy forks >= 10 MB, archived weight, private share)
+- **Filter, Sort & Export**: Real-time filtering, multi-column sorting, Paper Light & Obsidian Dark themes, and **CSV / JSON** export.
 
 ## Build for Production
 
@@ -89,12 +93,12 @@ Then open **`http://localhost:5173`** in your browser.
 npm run build
 ```
 
-Deploy the generated `dist/` folder to **GitHub Pages**, **Vercel**, **Netlify**, or **Cloudflare Pages** — no backend required.
+Deploy `dist/` to **GitHub Pages**, **Vercel**, **Netlify**, or **Cloudflare Pages** — no server required.
 
 ## Notes on Storage Sizes
 
-- **GitHub**: Uses the GitHub REST API `size` field (in KB), which measures Git repository objects (does not include Git LFS, Release assets, or Packages).
-- **GitLab**: Uses `statistics.storage_size` (which includes repository, LFS objects, packages, and job artifacts) when authenticated with a `read_api` token.
+- **GitHub**: Uses the GitHub REST API `size` field (in KB), representing Git repository objects (excludes Git LFS, Release assets, and Packages).
+- **GitLab**: Uses `statistics.storage_size` (including repository, LFS objects, packages, and job artifacts) when authenticated with a `read_api` token.
 
 ## License
 

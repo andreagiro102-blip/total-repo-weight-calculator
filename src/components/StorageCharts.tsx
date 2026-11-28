@@ -1,16 +1,6 @@
-import React, { useMemo } from 'react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Cell,
-  PieChart,
-  Pie,
-} from 'recharts';
-import { Lightbulb, GitFork, Archive, Lock, PieChart as PieIcon, BarChart2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
+import { ExternalLink } from 'lucide-react';
 import { RepoItem } from '../types';
 import { formatSizeKB, getLanguageColor } from '../utils/format';
 import { RepoTreemap } from './RepoTreemap';
@@ -20,32 +10,40 @@ interface StorageChartsProps {
 }
 
 export const StorageCharts: React.FC<StorageChartsProps> = ({ repos }) => {
+  const [hoveredLang, setHoveredLang] = useState<string | null>(null);
+
   const totalSizeKB = useMemo(() => repos.reduce((acc, r) => acc + r.size, 0), [repos]);
 
   const topRepos = useMemo(() => {
-    return [...repos]
-      .sort((a, b) => b.size - a.size)
-      .slice(0, 10)
-      .map((r) => ({
-        name: r.name.length > 22 ? `${r.name.slice(0, 20)}…` : r.name,
-        fullName: r.full_name,
-        size: r.size,
-        language: r.language || 'Other',
-        color: getLanguageColor(r.language),
-        url: r.html_url,
-      }));
+    const sorted = [...repos].sort((a, b) => b.size - a.size).slice(0, 10);
+    const maxSize = sorted[0]?.size || 1;
+    return sorted.map((r, index) => ({
+      rank: String(index + 1).padStart(2, '0'),
+      id: r.id,
+      name: r.name,
+      fullName: r.full_name,
+      size: r.size,
+      ratio: Math.max(2, (r.size / maxSize) * 100),
+      language: r.language || 'Other',
+      color: getLanguageColor(r.language),
+      url: r.html_url,
+      isPrivate: r.private,
+      isFork: r.fork,
+    }));
   }, [repos]);
 
   const languageBreakdown = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, { size: number; count: number }>();
     for (const r of repos) {
       const lang = r.language || 'Unknown';
-      map.set(lang, (map.get(lang) || 0) + r.size);
+      const prev = map.get(lang) || { size: 0, count: 0 };
+      map.set(lang, { size: prev.size + r.size, count: prev.count + 1 });
     }
     const sorted = Array.from(map.entries())
-      .map(([name, size]) => ({
+      .map(([name, info]) => ({
         name,
-        size,
+        size: info.size,
+        count: info.count,
         color: getLanguageColor(name === 'Unknown' ? null : name),
       }))
       .sort((a, b) => b.size - a.size);
@@ -53,8 +51,11 @@ export const StorageCharts: React.FC<StorageChartsProps> = ({ repos }) => {
     if (sorted.length <= 7) return sorted;
 
     const top6 = sorted.slice(0, 6);
-    const othersSize = sorted.slice(6).reduce((acc, item) => acc + item.size, 0);
-    return [...top6, { name: 'Other', size: othersSize, color: '#52525b' }];
+    const others = sorted.slice(6).reduce(
+      (acc, item) => ({ size: acc.size + item.size, count: acc.count + item.count }),
+      { size: 0, count: 0 }
+    );
+    return [...top6, { name: 'Other', size: others.size, count: others.count, color: '#6B675E' }];
   }, [repos]);
 
   const stats = useMemo(() => {
@@ -63,8 +64,9 @@ export const StorageCharts: React.FC<StorageChartsProps> = ({ repos }) => {
     const privateSize = repos.filter((r) => r.private).reduce((a, r) => a + r.size, 0);
     const publicSize = totalSizeKB - privateSize;
     const archivedSize = repos.filter((r) => r.archived).reduce((a, r) => a + r.size, 0);
+    const activeSize = totalSizeKB - archivedSize;
 
-    const heavyForks = repos.filter((r) => r.fork && r.size >= 10240); // >= 10MB
+    const heavyForks = repos.filter((r) => r.fork && r.size >= 10240);
     const heavyArchived = repos.filter((r) => r.archived && r.size >= 10240);
     const top3Size = [...repos]
       .sort((a, b) => b.size - a.size)
@@ -78,8 +80,10 @@ export const StorageCharts: React.FC<StorageChartsProps> = ({ repos }) => {
       privateSize,
       publicSize,
       archivedSize,
+      activeSize,
       heavyForks,
       heavyArchived,
+      top3Size,
       top3Pct,
     };
   }, [repos, totalSizeKB]);
@@ -89,266 +93,519 @@ export const StorageCharts: React.FC<StorageChartsProps> = ({ repos }) => {
   const pct = (part: number) =>
     totalSizeKB > 0 ? Math.round((part / totalSizeKB) * 100) : 0;
 
+  const pctExact = (part: number) =>
+    totalSizeKB > 0 ? ((part / totalSizeKB) * 100).toFixed(1) : '0.0';
+
+  const activeLangSlice = languageBreakdown.find((l) => l.name === hoveredLang) || null;
+
   return (
-    <div className="space-y-6">
-      {/* Interactive Treemap */}
+    <div className="space-y-5">
+      {/* FIG 01: Interactive Treemap */}
       <RepoTreemap repos={repos} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Top 10 Heaviest Repositories Bar Chart */}
-        <div className="lg:col-span-7 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <BarChart2 className="w-4 h-4 text-emerald-400" />
-              <h2 className="text-sm font-semibold text-zinc-100">
+      {/* FIG 02 & FIG 03: Ranked Bar Chart + Live-Readout Donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* FIG 02: Precision Ranked Heaviest Repositories */}
+        <div className="lg:col-span-7 surface-card rounded-[6px] flex flex-col overflow-hidden">
+          <div
+            className="px-5 py-3.5 flex items-center justify-between gap-2"
+            style={{ borderBottom: '1px solid var(--border)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                FIG 02
+              </span>
+              <h2 className="font-display text-sm font-semibold tracking-[-0.01em]">
                 Top {topRepos.length} Heaviest Repositories
               </h2>
             </div>
-            <span className="text-xs text-zinc-500">Color coded by language</span>
+            <span className="font-mono text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+              Relative to #1
+            </span>
           </div>
 
-          <div className="h-80 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={topRepos}
-                layout="vertical"
-                margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
+          <div className="p-5 space-y-3 flex-1 flex flex-col justify-center">
+            {topRepos.map((repo) => (
+              <a
+                key={repo.id}
+                href={repo.url}
+                target="_blank"
+                rel="noreferrer"
+                className="group block space-y-1"
               >
-                <XAxis
-                  type="number"
-                  tickFormatter={(val) => formatSizeKB(val)}
-                  tick={{ fill: '#71717a', fontSize: 11 }}
-                  axisLine={{ stroke: '#27272a' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={162}
-                  tick={{ fill: '#d4d4d8', fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const item = payload[0].payload;
-                    return (
-                      <div className="bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 shadow-xl text-xs">
-                        <p className="font-semibold text-zinc-100">{item.fullName}</p>
-                        <p className="text-emerald-400 font-mono mt-1">
-                          {formatSizeKB(item.size)} ({pct(item.size)}%)
-                        </p>
-                        <p className="text-zinc-400 mt-0.5">Language: {item.language}</p>
-                      </div>
-                    );
-                  }}
-                />
-                <Bar
-                  dataKey="size"
-                  radius={[0, 6, 6, 0]}
-                  barSize={20}
-                  onClick={(data) => {
-                    if (data?.url) window.open(data.url, '_blank', 'noopener,noreferrer');
-                  }}
-                  className="cursor-pointer"
+                <div className="flex items-baseline justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="font-mono text-[10px] w-4 shrink-0"
+                      style={{ color: 'var(--ink-muted)' }}
+                    >
+                      {repo.rank}
+                    </span>
+                    <span
+                      className="w-2 h-2 rounded-[2px] shrink-0"
+                      style={{ backgroundColor: repo.color }}
+                    />
+                    <span className="font-medium truncate group-hover:underline">
+                      {repo.name}
+                    </span>
+                    <ExternalLink
+                      className="w-3 h-3 shrink-0 opacity-0 group-hover:opacity-60 transition-opacity"
+                      style={{ color: 'var(--ink-muted)' }}
+                    />
+                  </div>
+                  <div className="flex items-baseline gap-2.5 font-mono shrink-0">
+                    <span className="text-[12px] font-medium">
+                      {formatSizeKB(repo.size)}
+                    </span>
+                    <span
+                      className="text-[10.5px] w-10 text-right"
+                      style={{ color: 'var(--ink-muted)' }}
+                    >
+                      {pctExact(repo.size)}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Proportional gauge bar */}
+                <div
+                  className="h-[6px] w-full rounded-[2px] overflow-hidden"
+                  style={{ backgroundColor: 'var(--bg-subtle)' }}
                 >
-                  {topRepos.map((entry, idx) => (
-                    <Cell key={`bar-${idx}`} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+                  <div
+                    className="h-full rounded-[2px] transition-all duration-300 group-hover:brightness-110"
+                    style={{
+                      width: `${repo.ratio}%`,
+                      backgroundColor: repo.color,
+                    }}
+                  />
+                </div>
+              </a>
+            ))}
           </div>
         </div>
 
-        {/* Storage by Language Donut Chart */}
-        <div className="lg:col-span-5 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <PieIcon className="w-4 h-4 text-indigo-400" />
-              <h2 className="text-sm font-semibold text-zinc-100">Storage by Language</h2>
+        {/* FIG 03: Storage by Language Donut with Live Center Telemetry */}
+        <div className="lg:col-span-5 surface-card rounded-[6px] flex flex-col overflow-hidden">
+          <div
+            className="px-5 py-3.5 flex items-center justify-between gap-2"
+            style={{ borderBottom: '1px solid var(--border)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                FIG 03
+              </span>
+              <h2 className="font-display text-sm font-semibold tracking-[-0.01em]">
+                Storage by Language
+              </h2>
             </div>
-            <span className="text-xs text-zinc-500">
+            <span className="font-mono text-[11px]" style={{ color: 'var(--ink-muted)' }}>
               {languageBreakdown.length} groups
             </span>
           </div>
 
-          <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={languageBreakdown}
-                  dataKey="size"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={56}
-                  outerRadius={84}
-                  paddingAngle={2}
-                  stroke="none"
-                >
-                  {languageBreakdown.map((entry, idx) => (
-                    <Cell key={`slice-${idx}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const item = payload[0].payload;
-                    return (
-                      <div className="bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 shadow-xl text-xs">
-                        <p className="font-semibold text-zinc-100">{item.name}</p>
-                        <p className="text-zinc-300 font-mono mt-0.5">
-                          {formatSizeKB(item.size)} ({pct(item.size)}%)
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+          <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+            <div className="relative h-52 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={languageBreakdown}
+                    dataKey="size"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={62}
+                    outerRadius={88}
+                    paddingAngle={1.5}
+                    stroke="none"
+                    isAnimationActive={false}
+                    onMouseEnter={(_, idx) => {
+                      const slice = languageBreakdown[idx];
+                      if (slice) setHoveredLang(slice.name);
+                    }}
+                    onMouseLeave={() => setHoveredLang(null)}
+                  >
+                    {languageBreakdown.map((entry, idx) => (
+                      <Cell
+                        key={`slice-${idx}`}
+                        fill={entry.color}
+                        fillOpacity={
+                          hoveredLang && hoveredLang !== entry.name ? 0.35 : 0.96
+                        }
+                        style={{ cursor: 'pointer', transition: 'fill-opacity 140ms ease' }}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip content={() => null} />
+                </PieChart>
+              </ResponsiveContainer>
 
-          {/* Legend */}
-          <div className="mt-3 space-y-2 flex-1">
-            {languageBreakdown.map((lang) => (
-              <div
-                key={lang.name}
-                className="flex items-center justify-between text-xs"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: lang.color }}
-                  />
-                  <span className="text-zinc-300 truncate">{lang.name}</span>
-                </div>
-                <div className="flex items-center gap-2 font-mono shrink-0">
-                  <span className="text-zinc-200">{formatSizeKB(lang.size)}</span>
-                  <span className="text-zinc-500 w-9 text-right">{pct(lang.size)}%</span>
-                </div>
+              {/* Live Center Readout */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-6">
+                <span
+                  className="font-mono text-[10px] uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--ink-muted)' }}
+                >
+                  {activeLangSlice ? activeLangSlice.name : 'Total Footprint'}
+                </span>
+                <span className="font-display text-xl font-bold tracking-[-0.02em] mt-0.5 tabular-nums">
+                  {formatSizeKB(activeLangSlice ? activeLangSlice.size : totalSizeKB)}
+                </span>
+                <span
+                  className="font-mono text-[11px] mt-0.5"
+                  style={{ color: activeLangSlice ? 'var(--accent)' : 'var(--ink-secondary)' }}
+                >
+                  {activeLangSlice
+                    ? `${pctExact(activeLangSlice.size)}% · ${activeLangSlice.count} repos`
+                    : `${repos.length} repositories`}
+                </span>
               </div>
-            ))}
+            </div>
+
+            {/* Tabular Language Breakdown */}
+            <div
+              className="divide-y"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              {languageBreakdown.map((lang) => {
+                const isActive = hoveredLang === lang.name;
+                return (
+                  <div
+                    key={lang.name}
+                    onMouseEnter={() => setHoveredLang(lang.name)}
+                    onMouseLeave={() => setHoveredLang(null)}
+                    className="py-1.5 flex items-center justify-between text-xs cursor-default transition-colors"
+                    style={{
+                      borderColor: 'var(--border)',
+                      opacity: hoveredLang && !isActive ? 0.5 : 1,
+                    }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-[2px] shrink-0"
+                        style={{ backgroundColor: lang.color }}
+                      />
+                      <span className="truncate font-medium">{lang.name}</span>
+                      <span
+                        className="font-mono text-[10px]"
+                        style={{ color: 'var(--ink-muted)' }}
+                      >
+                        ({lang.count})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono shrink-0">
+                      <span>{formatSizeKB(lang.size)}</span>
+                      <span
+                        className="w-9 text-right"
+                        style={{ color: 'var(--ink-muted)' }}
+                      >
+                        {pct(lang.size)}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Category Breakdown & Cleanup Insights */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 space-y-4">
-          <h3 className="text-sm font-semibold text-zinc-100">Storage Distribution</h3>
-
-          {/* Original vs Forks */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-zinc-400">Original vs Forks</span>
-              <span className="font-mono text-zinc-300">
-                {formatSizeKB(stats.originalsSize)} / {formatSizeKB(stats.forksSize)}
+      {/* FIG 04 & FIG 05: Storage Split + Audit Ledger */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Storage Split Proportion Meters */}
+        <div className="lg:col-span-6 surface-card rounded-[6px] overflow-hidden">
+          <div
+            className="px-5 py-3.5 flex items-center justify-between"
+            style={{ borderBottom: '1px solid var(--border)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                FIG 04
               </span>
+              <h3 className="font-display text-sm font-semibold tracking-[-0.01em]">
+                Storage Composition
+              </h3>
             </div>
-            <div className="h-2.5 rounded-full bg-zinc-800 overflow-hidden flex">
-              <div
-                className="bg-emerald-500 h-full transition-all"
-                style={{ width: `${pct(stats.originalsSize)}%` }}
-                title={`Original: ${formatSizeKB(stats.originalsSize)}`}
-              />
-              <div
-                className="bg-amber-400 h-full transition-all"
-                style={{ width: `${pct(stats.forksSize)}%` }}
-                title={`Forks: ${formatSizeKB(stats.forksSize)}`}
-              />
-            </div>
-            <div className="flex justify-between text-[11px] text-zinc-500">
-              <span>Original ({pct(stats.originalsSize)}%)</span>
-              <span>Forks ({pct(stats.forksSize)}%)</span>
-            </div>
+            <span className="font-mono text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+              Share of total
+            </span>
           </div>
 
-          {/* Public vs Private */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-zinc-400">Public vs Private</span>
-              <span className="font-mono text-zinc-300">
-                {formatSizeKB(stats.publicSize)} / {formatSizeKB(stats.privateSize)}
-              </span>
-            </div>
-            <div className="h-2.5 rounded-full bg-zinc-800 overflow-hidden flex">
+          <div className="p-5 space-y-5">
+            {/* Original vs Forks */}
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="font-medium">Original vs. Forks</span>
+                <span className="font-mono" style={{ color: 'var(--ink-secondary)' }}>
+                  {formatSizeKB(stats.originalsSize)} / {formatSizeKB(stats.forksSize)}
+                </span>
+              </div>
               <div
-                className="bg-sky-500 h-full transition-all"
-                style={{ width: `${pct(stats.publicSize)}%` }}
-              />
+                className="h-2.5 rounded-[2px] overflow-hidden flex gap-[2px]"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct(stats.originalsSize)}%`,
+                    backgroundColor: 'var(--ink)',
+                  }}
+                />
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct(stats.forksSize)}%`,
+                    backgroundColor: 'var(--warn)',
+                  }}
+                />
+              </div>
               <div
-                className="bg-indigo-500 h-full transition-all"
-                style={{ width: `${pct(stats.privateSize)}%` }}
-              />
+                className="flex justify-between font-mono text-[11px]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                <span>Original {pct(stats.originalsSize)}%</span>
+                <span>Forks {pct(stats.forksSize)}%</span>
+              </div>
             </div>
-            <div className="flex justify-between text-[11px] text-zinc-500">
-              <span>Public ({pct(stats.publicSize)}%)</span>
-              <span>Private ({pct(stats.privateSize)}%)</span>
+
+            {/* Public vs Private */}
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="font-medium">Public vs. Private</span>
+                <span className="font-mono" style={{ color: 'var(--ink-secondary)' }}>
+                  {formatSizeKB(stats.publicSize)} / {formatSizeKB(stats.privateSize)}
+                </span>
+              </div>
+              <div
+                className="h-2.5 rounded-[2px] overflow-hidden flex gap-[2px]"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct(stats.publicSize)}%`,
+                    backgroundColor: '#1F7F8E',
+                  }}
+                />
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct(stats.privateSize)}%`,
+                    backgroundColor: 'var(--private)',
+                  }}
+                />
+              </div>
+              <div
+                className="flex justify-between font-mono text-[11px]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                <span>Public {pct(stats.publicSize)}%</span>
+                <span>Private {pct(stats.privateSize)}%</span>
+              </div>
+            </div>
+
+            {/* Active vs Archived */}
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="font-medium">Active vs. Archived</span>
+                <span className="font-mono" style={{ color: 'var(--ink-secondary)' }}>
+                  {formatSizeKB(stats.activeSize)} / {formatSizeKB(stats.archivedSize)}
+                </span>
+              </div>
+              <div
+                className="h-2.5 rounded-[2px] overflow-hidden flex gap-[2px]"
+                style={{ backgroundColor: 'var(--bg-subtle)' }}
+              >
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct(stats.activeSize)}%`,
+                    backgroundColor: '#3B8064',
+                  }}
+                />
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct(stats.archivedSize)}%`,
+                    backgroundColor: 'var(--ink-muted)',
+                  }}
+                />
+              </div>
+              <div
+                className="flex justify-between font-mono text-[11px]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                <span>Active {pct(stats.activeSize)}%</span>
+                <span>Archived {pct(stats.archivedSize)}%</span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Smart Insights */}
-        <div className="lg:col-span-6 bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-3.5">
-            <Lightbulb className="w-4 h-4 text-amber-400" />
-            <h3 className="text-sm font-semibold text-zinc-100">Storage Insights</h3>
+        {/* Storage Audit Ledger */}
+        <div className="lg:col-span-6 surface-card rounded-[6px] overflow-hidden flex flex-col">
+          <div
+            className="px-5 py-3.5 flex items-center justify-between"
+            style={{ borderBottom: '1px solid var(--border)' }}
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="font-mono text-[11px] uppercase tracking-[0.08em]"
+                style={{ color: 'var(--ink-muted)' }}
+              >
+                AUDIT
+              </span>
+              <h3 className="font-display text-sm font-semibold tracking-[-0.01em]">
+                Automated Storage Findings
+              </h3>
+            </div>
+            <span className="font-mono text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+              Live calculation
+            </span>
           </div>
 
-          <ul className="space-y-2.5 text-xs text-zinc-300">
-            <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/70">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
-              <span>
-                Your top 3 repositories account for{' '}
-                <strong className="text-white font-mono">{stats.top3Pct}%</strong> of your
-                total storage footprint.
+          <div
+            className="divide-y flex-1"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <div
+              className="px-5 py-3.5 flex items-start justify-between gap-4"
+              style={{ borderColor: 'var(--border)' }}
+            >
+              <div className="space-y-0.5">
+                <span
+                  className="font-mono text-[10px] uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  TOP-3 CONCENTRATION
+                </span>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+                  Your three largest repositories account for{' '}
+                  <strong style={{ color: 'var(--ink)' }}>{stats.top3Pct}%</strong> of total
+                  disk weight ({formatSizeKB(stats.top3Size)}).
+                </p>
+              </div>
+              <span className="font-mono text-sm font-semibold shrink-0">
+                {stats.top3Pct}%
               </span>
-            </li>
+            </div>
 
             {stats.heavyForks.length > 0 && (
-              <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-500/5 border border-amber-500/20">
-                <GitFork className="w-3.5 h-3.5 text-amber-400 mt-0.5 shrink-0" />
-                <span>
-                  Found <strong className="text-amber-200">{stats.heavyForks.length}</strong>{' '}
-                  heavy fork{stats.heavyForks.length > 1 ? 's' : ''} (&ge;10 MB) taking up{' '}
-                  <strong className="font-mono text-amber-200">
-                    {formatSizeKB(stats.forksSize)}
-                  </strong>
-                  . Deleting unused forks is an easy cleanup win.
+              <div
+                className="px-5 py-3.5 flex items-start justify-between gap-4"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div className="space-y-0.5">
+                  <span
+                    className="font-mono text-[10px] uppercase tracking-[0.08em]"
+                    style={{ color: 'var(--warn)' }}
+                  >
+                    HEAVY FORKS (&ge;10 MB)
+                  </span>
+                  <p
+                    className="text-xs leading-relaxed"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
+                    <strong style={{ color: 'var(--ink)' }}>
+                      {stats.heavyForks.length}
+                    </strong>{' '}
+                    fork{stats.heavyForks.length > 1 ? 's' : ''} occupy{' '}
+                    <strong style={{ color: 'var(--ink)' }}>
+                      {formatSizeKB(stats.forksSize)}
+                    </strong>
+                    . Pruning stale forks is the fastest way to trim bloat.
+                  </p>
+                </div>
+                <span
+                  className="font-mono text-xs font-semibold px-2 py-0.5 rounded-[3px] shrink-0"
+                  style={{
+                    backgroundColor: 'var(--warn-soft)',
+                    color: 'var(--warn)',
+                  }}
+                >
+                  {formatSizeKB(stats.forksSize)}
                 </span>
-              </li>
+              </div>
             )}
 
             {stats.heavyArchived.length > 0 && (
-              <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-zinc-950/60 border border-zinc-800/70">
-                <Archive className="w-3.5 h-3.5 text-zinc-400 mt-0.5 shrink-0" />
-                <span>
-                  <strong className="text-zinc-100">{stats.heavyArchived.length}</strong>{' '}
-                  archived repositor{stats.heavyArchived.length > 1 ? 'ies' : 'y'} occupy{' '}
-                  <strong className="font-mono text-zinc-100">
-                    {formatSizeKB(stats.archivedSize)}
-                  </strong>
-                  .
+              <div
+                className="px-5 py-3.5 flex items-start justify-between gap-4"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div className="space-y-0.5">
+                  <span
+                    className="font-mono text-[10px] uppercase tracking-[0.08em]"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    ARCHIVED REPOSITORIES
+                  </span>
+                  <p
+                    className="text-xs leading-relaxed"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
+                    <strong style={{ color: 'var(--ink)' }}>
+                      {stats.heavyArchived.length}
+                    </strong>{' '}
+                    archived repositor{stats.heavyArchived.length > 1 ? 'ies' : 'y'} hold{' '}
+                    <strong style={{ color: 'var(--ink)' }}>
+                      {formatSizeKB(stats.archivedSize)}
+                    </strong>{' '}
+                    of inactive history and build artifacts.
+                  </p>
+                </div>
+                <span
+                  className="font-mono text-xs font-medium shrink-0"
+                  style={{ color: 'var(--ink-secondary)' }}
+                >
+                  {formatSizeKB(stats.archivedSize)}
                 </span>
-              </li>
+              </div>
             )}
 
             {stats.privateSize > 0 && (
-              <li className="flex items-start gap-2.5 p-2.5 rounded-xl bg-indigo-500/5 border border-indigo-500/20">
-                <Lock className="w-3.5 h-3.5 text-indigo-400 mt-0.5 shrink-0" />
-                <span>
-                  Private repositories make up{' '}
-                  <strong className="font-mono text-indigo-200">
-                    {formatSizeKB(stats.privateSize)}
-                  </strong>{' '}
-                  ({pct(stats.privateSize)}% of total).
+              <div
+                className="px-5 py-3.5 flex items-start justify-between gap-4"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <div className="space-y-0.5">
+                  <span
+                    className="font-mono text-[10px] uppercase tracking-[0.08em]"
+                    style={{ color: 'var(--private)' }}
+                  >
+                    PRIVATE STORAGE
+                  </span>
+                  <p
+                    className="text-xs leading-relaxed"
+                    style={{ color: 'var(--ink-secondary)' }}
+                  >
+                    Private repositories account for{' '}
+                    <strong style={{ color: 'var(--ink)' }}>
+                      {formatSizeKB(stats.privateSize)}
+                    </strong>{' '}
+                    ({pct(stats.privateSize)}% of your account footprint).
+                  </p>
+                </div>
+                <span
+                  className="font-mono text-xs font-semibold px-2 py-0.5 rounded-[3px] shrink-0"
+                  style={{
+                    backgroundColor: 'var(--private-soft)',
+                    color: 'var(--private)',
+                  }}
+                >
+                  {pct(stats.privateSize)}%
                 </span>
-              </li>
+              </div>
             )}
-          </ul>
+          </div>
         </div>
       </div>
     </div>
