@@ -1,6 +1,8 @@
 node_modules
 dist
 dist-ssr
+.test-dist
+*.tsbuildinfo
 *.local
 .env
 .env.*

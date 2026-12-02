@@ -1,11 +1,12 @@
 {
   "name": "total-repo-weight-calculator",
   "version": "1.0.0",
-  "private": false,
+  "private": true,
   "description": "100% client-side open-source dashboard to calculate and visualize the total storage weight of your GitHub and GitLab repositories.",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node tests/run.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },

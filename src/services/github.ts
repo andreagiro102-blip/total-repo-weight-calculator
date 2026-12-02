@@ -76,9 +76,9 @@ export async function fetchGitHubRepos(options: FetchOptions): Promise<FetchResu
   const cleanToken = options.token?.trim() || undefined;
   const cleanUsername = options.username?.trim() || undefined;
 
-  let profile: UserProfile;
+  let profile: UserProfile | null = null;
   let rateLimit: RateLimitInfo | null = null;
-  let reposEndpointBase: string;
+  let reposEndpointBase = '';
 
   if (cleanToken && !cleanUsername) {
     // Authenticated mode for own account (public + private repos)
@@ -91,18 +91,38 @@ export async function fetchGitHubRepos(options: FetchOptions): Promise<FetchResu
       : 'owner';
     reposEndpointBase = `${GITHUB_API}/user/repos?per_page=100&affiliation=${affiliation}&sort=updated`;
   } else if (cleanUsername) {
-    // Public mode (or authenticated lookup of another user/org)
-    const userRes = await githubFetch(
-      `${GITHUB_API}/users/${encodeURIComponent(cleanUsername)}`,
-      cleanToken
-    );
-    rateLimit = parseRateLimit(userRes.headers);
-    profile = await userRes.json();
+    // If a PAT is also provided and target matches the authenticated user, use /user/repos
+    // so private repositories are included (GitHub's /users/{u}/repos returns public only).
+    if (cleanToken) {
+      try {
+        const selfRes = await githubFetch(`${GITHUB_API}/user`, cleanToken);
+        const selfProfile: UserProfile = await selfRes.json();
+        if (selfProfile.login.toLowerCase() === cleanUsername.toLowerCase()) {
+          rateLimit = parseRateLimit(selfRes.headers);
+          profile = selfProfile;
+          const affiliation = options.includeOrgRepos
+            ? 'owner,collaborator,organization_member'
+            : 'owner';
+          reposEndpointBase = `${GITHUB_API}/user/repos?per_page=100&affiliation=${affiliation}&sort=updated`;
+        }
+      } catch {
+        // Fall through to standard target lookup (will surface auth error if token is invalid)
+      }
+    }
 
-    if (profile.type === 'Organization') {
-      reposEndpointBase = `${GITHUB_API}/orgs/${encodeURIComponent(cleanUsername)}/repos?per_page=100&type=all`;
-    } else {
-      reposEndpointBase = `${GITHUB_API}/users/${encodeURIComponent(cleanUsername)}/repos?per_page=100&type=owner&sort=updated`;
+    if (!profile) {
+      const userRes = await githubFetch(
+        `${GITHUB_API}/users/${encodeURIComponent(cleanUsername)}`,
+        cleanToken
+      );
+      rateLimit = parseRateLimit(userRes.headers);
+      profile = await userRes.json();
+
+      if (profile!.type === 'Organization') {
+        reposEndpointBase = `${GITHUB_API}/orgs/${encodeURIComponent(cleanUsername)}/repos?per_page=100&type=all`;
+      } else {
+        reposEndpointBase = `${GITHUB_API}/users/${encodeURIComponent(cleanUsername)}/repos?per_page=100&type=owner&sort=updated`;
+      }
     }
   } else {
     throw new Error('Please enter a GitHub username or provide a Personal Access Token.');
@@ -140,7 +160,7 @@ export async function fetchGitHubRepos(options: FetchOptions): Promise<FetchResu
   const sortedRepos = Array.from(uniqueMap.values()).sort((a, b) => b.size - a.size);
 
   return {
-    profile,
+    profile: profile!,
     repos: sortedRepos,
     rateLimit,
   };

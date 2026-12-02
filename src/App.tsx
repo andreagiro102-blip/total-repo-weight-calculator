@@ -31,13 +31,36 @@ import { RepoTable } from './components/RepoTable';
 const SESSION_TOKEN_KEY = 'total_repo_weight_token';
 const THEME_STORAGE_KEY = 'trw_theme';
 
+function safeStorageGet(storage: 'local' | 'session', key: string): string | null {
+  try {
+    return (storage === 'local' ? window.localStorage : window.sessionStorage).getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(storage: 'local' | 'session', key: string, value: string): void {
+  try {
+    (storage === 'local' ? window.localStorage : window.sessionStorage).setItem(key, value);
+  } catch {
+    // ignore storage access or quota errors
+  }
+}
+
+function safeStorageRemove(storage: 'local' | 'session', key: string): void {
+  try {
+    (storage === 'local' ? window.localStorage : window.sessionStorage).removeItem(key);
+  } catch {
+    // ignore storage access errors
+  }
+}
+
 const DEFAULT_FILTERS: FilterState = {
   search: '',
   includeForks: true,
   includeArchived: true,
   visibility: 'all',
   language: 'all',
-  ownerFilter: 'all',
 };
 
 export default function App() {
@@ -46,12 +69,12 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     const qTheme = params.get('theme');
     if (qTheme === 'dark' || qTheme === 'light') return qTheme;
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    const stored = safeStorageGet('local', THEME_STORAGE_KEY);
     return stored === 'dark' ? 'dark' : 'light';
   });
 
   const [savedToken, setSavedToken] = useState<string>(
-    () => sessionStorage.getItem(SESSION_TOKEN_KEY) || ''
+    () => (typeof window === 'undefined' ? '' : safeStorageGet('session', SESSION_TOKEN_KEY) || '')
   );
   const [provider, setProvider] = useState<Provider>('github');
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
@@ -191,9 +214,9 @@ export default function App() {
       }
 
       if (rememberSession) {
-        sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+        safeStorageSet('session', SESSION_TOKEN_KEY, token);
       } else {
-        sessionStorage.removeItem(SESSION_TOKEN_KEY);
+        safeStorageRemove('session', SESSION_TOKEN_KEY);
       }
       setSavedToken(token);
       setAuthMode('authenticated');
@@ -220,7 +243,7 @@ export default function App() {
   };
 
   const handleDisconnect = () => {
-    sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    safeStorageRemove('session', SESSION_TOKEN_KEY);
     setSavedToken('');
     setProfile(null);
     setRepos([]);
@@ -233,10 +256,17 @@ export default function App() {
 
   const availableLanguages = useMemo(() => {
     const langs = new Set<string>();
+    let hasUnknown = false;
     for (const r of repos) {
-      if (r.language) langs.add(r.language);
+      if (r.language) {
+        langs.add(r.language);
+      } else {
+        hasUnknown = true;
+      }
     }
-    return Array.from(langs).sort((a, b) => a.localeCompare(b));
+    const sorted = Array.from(langs).sort((a, b) => a.localeCompare(b));
+    if (hasUnknown && sorted.length > 0) sorted.push('Unknown');
+    return sorted;
   }, [repos]);
 
   const hasPrivateRepos = useMemo(() => repos.some((r) => r.private), [repos]);

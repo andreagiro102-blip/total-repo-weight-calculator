@@ -29,13 +29,14 @@ interface CustomCellProps {
   width?: number;
   height?: number;
   name?: string;
+  fullName?: string;
   size?: number;
   pctText?: string;
   color?: string;
   url?: string;
   depth?: number;
-  hoveredName?: string | null;
-  onHover?: (name: string | null) => void;
+  hoveredKey?: string | null;
+  onHover?: (key: string | null) => void;
 }
 
 const CustomizedTreemapCell: React.FC<CustomCellProps> = (props) => {
@@ -46,12 +47,13 @@ const CustomizedTreemapCell: React.FC<CustomCellProps> = (props) => {
     width = 0,
     height = 0,
     name = '',
+    fullName = '',
     size = 0,
     pctText = '',
     color = '#365F87',
     url,
     depth,
-    hoveredName,
+    hoveredKey,
     onHover,
   } = props;
 
@@ -65,8 +67,9 @@ const CustomizedTreemapCell: React.FC<CustomCellProps> = (props) => {
 
   if (rw < 3 || rh < 3) return null;
 
-  const isHovered = hoveredName === name;
-  const isDimmed = hoveredName !== null && !isHovered;
+  const cellKey = fullName || name;
+  const isHovered = hoveredKey === cellKey;
+  const isDimmed = hoveredKey !== null && !isHovered;
   const showTitle = rw > 72 && rh > 34;
   const showSize = rw > 72 && rh > 54;
   const showPct = rw > 120 && rh > 78;
@@ -81,7 +84,7 @@ const CustomizedTreemapCell: React.FC<CustomCellProps> = (props) => {
       onClick={() => {
         if (url) window.open(url, '_blank', 'noopener,noreferrer');
       }}
-      onMouseEnter={() => onHover?.(name)}
+      onMouseEnter={() => onHover?.(cellKey)}
       onMouseLeave={() => onHover?.(null)}
       style={{ cursor: url ? 'pointer' : 'default' }}
     >
@@ -221,7 +224,7 @@ export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
   }, [repos, groupBy, totalSizeKB]);
 
   const activeItem = useMemo(
-    () => treemapData.find((d) => d.name === hoveredName) || null,
+    () => treemapData.find((d) => (d.fullName || d.name) === hoveredName) || null,
     [treemapData, hoveredName]
   );
 
@@ -339,7 +342,7 @@ export const RepoTreemap: React.FC<RepoTreemapProps> = ({ repos }) => {
               isAnimationActive={false}
               content={
                 <CustomizedTreemapCell
-                  hoveredName={hoveredName}
+                  hoveredKey={hoveredName}
                   onHover={setHoveredName}
                 />
               }

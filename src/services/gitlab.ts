@@ -55,13 +55,19 @@ interface GitLabProjectRaw {
   };
 }
 
-function normalizeInstanceUrl(raw?: string): string {
+export function normalizeInstanceUrl(raw?: string): string {
   const trimmed = (raw || 'https://gitlab.com').trim().replace(/\/+$/, '');
   if (!trimmed) return 'https://gitlab.com';
   if (!/^https?:\/\//i.test(trimmed)) {
     return `https://${trimmed}`;
   }
   return trimmed;
+}
+
+function makeInlineGroupAvatar(label: string): string {
+  const initial = (label.trim().charAt(0) || 'G').toUpperCase().replace(/[^A-Z0-9]/, 'G');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#FC6D26"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FAF8F5" font-family="sans-serif" font-weight="700" font-size="30">${initial}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 function parseGitLabRateLimit(headers: Headers): RateLimitInfo | null {
@@ -232,9 +238,7 @@ export async function fetchGitLabRepos(
       profile = {
         login: group.full_path || group.path,
         name: group.name,
-        avatar_url:
-          group.avatar_url ||
-          `https://api.dicebear.com/9.x/shapes/svg?seed=${encodeURIComponent(group.path)}`,
+        avatar_url: group.avatar_url || makeInlineGroupAvatar(group.name || group.path),
         html_url: group.web_url,
         bio: group.description || null,
         public_repos: 0,

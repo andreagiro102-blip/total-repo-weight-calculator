@@ -57,7 +57,6 @@ export interface FilterState {
   includeArchived: boolean;
   visibility: 'all' | 'public' | 'private';
   language: string;
-  ownerFilter: string;
 }
 
 export type SortField = 'size' | 'name' | 'updated_at' | 'stargazers_count';

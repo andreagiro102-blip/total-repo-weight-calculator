@@ -15,6 +15,7 @@ export function formatSizeKB(kb: number): string {
 
 export function formatRelativeDate(isoDate: string): string {
   const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '—';
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
@@ -67,7 +68,18 @@ export function getLanguageColor(language: string | null): string {
   return LANGUAGE_COLORS[language] || '#5C6B73';
 }
 
-export function exportReposToCSV(repos: RepoItem[], username: string): void {
+export function sanitizeFilenameSegment(raw: string): string {
+  const cleaned = raw.trim().replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+  return cleaned || 'export';
+}
+
+function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function buildReposCSV(repos: RepoItem[]): string {
   const headers = [
     'Repository',
     'Visibility',
@@ -94,16 +106,18 @@ export function exportReposToCSV(repos: RepoItem[], username: string): void {
     r.html_url,
   ]);
 
-  const csvContent = [
+  return [
     headers.join(','),
-    ...rows.map((row) =>
-      row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')
-    ),
+    ...rows.map((row) => row.map(escapeCsvCell).join(',')),
   ].join('\n');
+}
+
+export function exportReposToCSV(repos: RepoItem[], username: string): void {
+  const csvContent = buildReposCSV(repos);
 
   downloadBlob(
     new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }),
-    `total-repo-weight-${username}.csv`
+    `total-repo-weight-${sanitizeFilenameSegment(username)}.csv`
   );
 }
 
@@ -129,7 +143,7 @@ export function exportReposToJSON(repos: RepoItem[], username: string): void {
 
   downloadBlob(
     new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
-    `total-repo-weight-${username}.json`
+    `total-repo-weight-${sanitizeFilenameSegment(username)}.json`
   );
 }
 

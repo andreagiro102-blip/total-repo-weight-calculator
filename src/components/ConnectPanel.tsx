@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { Provider } from '../types';
+import { normalizeInstanceUrl } from '../services/gitlab';
 
 interface ConnectPanelProps {
   loading: boolean;
@@ -63,7 +64,7 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
 
   const isGitLab = provider === 'gitlab';
   const examples = isGitLab ? GITLAB_EXAMPLES : GITHUB_EXAMPLES;
-  const normalizedGitLabHost = (instanceUrl.trim() || 'https://gitlab.com').replace(/\/+$/, '');
+  const normalizedGitLabHost = normalizeInstanceUrl(instanceUrl);
 
   const handlePublicSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -389,12 +390,17 @@ export const ConnectPanel: React.FC<ConnectPanelProps> = ({
                     href={
                       isGitLab
                         ? `${normalizedGitLabHost}/-/user_settings/personal_access_tokens?name=TotalRepoWeightCalculator&scopes=read_api`
-                        : 'https://github.com/settings/tokens/new?description=Total%20Repo%20Weight%20Calculator&scopes=repo'
+                        : 'https://github.com/settings/personal-access-tokens/new?name=Total+Repo+Weight+Calculator&description=Read-only+repository+metadata+for+Total+Repo+Weight+Calculator'
                     }
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 font-mono text-[11px] hover:underline"
                     style={{ color: 'var(--private)' }}
+                    title={
+                      isGitLab
+                        ? 'Create a read_api Personal Access Token'
+                        : 'Create a Fine-grained PAT with Metadata: Read-only (no write permissions needed)'
+                    }
                   >
                     <span>Generate read-only token</span>
                     <ExternalLink className="w-3 h-3" />
